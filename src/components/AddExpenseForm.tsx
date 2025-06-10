@@ -34,6 +34,8 @@ interface AddExpenseFormProps {
     paid_to: string;
     purpose: string;
     type: string;
+    remark: string;
+    paymentMode: string;
   };
 }
 
@@ -50,7 +52,9 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({ onClose, onSuccess, exp
     paid_to: expense ? expense.paid_to : "",
     paid_to_custom: "",
     purpose: expense ? expense.purpose : "",
-    type: expense ? expense.type : ""
+    type: expense ? expense.type : "",
+    remark: expense ? expense.remark : "",
+    paymentMode: expense ? expense.paymentMode : "Cash"
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -132,7 +136,9 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({ onClose, onSuccess, exp
             paid_by_id: parseInt(formData.paid_by_id),
             paid_to: formData.paid_to === "Other" ? formData.paid_to_custom : formData.paid_to,
             purpose: formData.purpose,
-            type: formData.type
+            type: formData.type,
+            remark: formData.remark,
+            paymentMode: formData.paymentMode
         };
 
         const { error: submitError } = expense 
@@ -156,7 +162,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({ onClose, onSuccess, exp
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay">
       <div className="form-container" onClick={e => e.stopPropagation()}>
         <h2>{expense ? "Edit Expense" : "Add New Expense"}</h2>
         <form onSubmit={handleSubmit}>
@@ -283,6 +289,43 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({ onClose, onSuccess, exp
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="form-group">
+            <label>Mode of Payment</label>
+            <div className="radio-group">
+              <label>
+                <input
+                  type="radio"
+                  name="paymentMode"
+                  value="Cash"
+                  checked={formData.paymentMode === "Cash"}
+                  onChange={handleChange}
+                />
+                Cash
+              </label>
+              <label>
+                <input
+                  type="radio"
+                  name="paymentMode"
+                  value="Bank"
+                  checked={formData.paymentMode === "Bank"}
+                  onChange={handleChange}
+                />
+                Bank
+              </label>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="remark">Remark</label>
+            <input
+              type="text"
+              id="remark"
+              name="remark"
+              value={formData.remark}
+              onChange={handleChange}
+            />
           </div>
 
           {error && <div className="error-message">{error}</div>}

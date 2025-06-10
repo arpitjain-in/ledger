@@ -15,6 +15,8 @@ interface Expense {
   paid_to: string;
   purpose: string;
   type: string;
+  remark: string;
+  paymentMode: string;
   contributors: {
     id: number;
     name: string;
@@ -252,81 +254,92 @@ const Expense: React.FC = () => {
                     <div className="skeleton skeleton-info" style={{width: '35%'}} />
                   </div>
                 </div>
-                <div className="data-secondary">
-                  <div className="skeleton skeleton-category" />
-                </div>
               </div>
             ))}
           </div>
         ) : error ? (
           <p className="status-message error">{error}</p>
         ) : (
-          <div className="data-list">
-            {filteredExpenses.map((expense) => (
-              <div key={expense.id} className="data-item">
-                <div className="data-main">
-                  <h3>{formatAmount(expense.amount)}</h3>
-                  <p className="date">{formatDate(expense.date)}</p>
-                </div>
-                <div className="meta-info">
-                  <div className="expense-details">
-                    <span className="type"><strong>Type:</strong> {expense.type}</span>
-                    <span className="category"><strong>Category:</strong> {expense.category}</span>
-                    <span className="paid-to prominent"><strong>Paid To:</strong> {expense.paid_to}</span>
-                  </div>
-                  <div className="additional-info">
-                    <span className="paid-by"><strong>Paid By:</strong> {expense.contributors?.name || 'Unknown'}</span>
-                    <span className="purpose"><strong>Purpose:</strong> {expense.purpose}</span>
-                    <div className="action-buttons">
-                      <button 
-                        onClick={() => setEditingExpense(expense)}
-                        className="edit-btn"
-                        title="Edit expense"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
+          <div className="table-container">
+            <table className="expense-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>Paid To</th>
+                  <th>Type</th>
+                  <th>Category</th>
+                  <th>Purpose</th>
+                  <th>Paid By</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredExpenses.map((expense) => (
+                  <tr key={expense.id}>
+                    <td data-label="Date">{formatDate(expense.date)}</td>
+                    <td data-label="Amount" className="table-amount">
+                      {formatAmount(expense.amount)}
+                    </td>
+                    <td data-label="Paid To">{expense.paid_to}</td>
+                    <td data-label="Type">{expense.type}</td>
+                    <td data-label="Category">{expense.category}</td>
+                    <td data-label="Purpose">{expense.purpose}</td>
+                    <td data-label="Paid By">{expense.contributors?.name || 'Unknown'}</td>
+                    <td data-label="Actions">
+                      <div className="table-actions">
+                        <button
+                          onClick={() => setEditingExpense(expense)}
+                          className="edit-btn"
+                          title="Edit expense"
                         >
-                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                        </svg>
-                      </button>
-                      <button 
-                        onClick={() => handleDeleteClick(expense.id)}
-                        className="delete-btn"
-                        title="Delete expense"
-                      >
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                          </svg>
+                        </button>
+                        <button
+                          onClick={() => handleDeleteClick(expense.id)}
+                          className="delete-btn"
+                          title="Delete expense"
                         >
-                          <path d="M3 6h18"></path>
-                          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
-                          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-            {filteredExpenses.length === 0 && (
-              <p className="status-message">No expenses found</p>
-            )}
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M3 6h18"></path>
+                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                          </svg>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+                {filteredExpenses.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="status-message">No expenses found</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         )}
         <ConfirmDialog
