@@ -6,6 +6,7 @@ import Expense from "./pages/Expense";
 import Land from "./pages/Land";
 import Inventory from "./pages/Inventory";
 import Settings from "./pages/Settings";
+import Vendor from "./pages/Vendor";
 import ProtectedRoute from "./ProtectedRoute";
 
 const App: React.FC = () => {
@@ -58,6 +59,14 @@ const App: React.FC = () => {
           element={
             <ProtectedRoute>
               <Settings />
+            </ProtectedRoute>
+          }
+        />
+           <Route
+          path="/Vendor"
+          element={
+            <ProtectedRoute>
+              <Vendor />
             </ProtectedRoute>
           }
         />

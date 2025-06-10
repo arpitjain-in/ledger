@@ -37,6 +37,7 @@ const Expense: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; expenseId: number | null }>({
     isOpen: false,
     expenseId: null
@@ -45,8 +46,6 @@ const Expense: React.FC = () => {
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
   const totalAmount = expenses.reduce((sum, expense) => sum + expense.amount, 0);
-  const averageAmount = expenses.length ? totalAmount / expenses.length : 0;
-  const maxExpense = expenses.length ? Math.max(...expenses.map(e => e.amount)) : 0;
   const currentMonthExpenses = expenses.filter(e => {
     const expenseDate = new Date(e.date);
     const now = new Date();
@@ -54,6 +53,11 @@ const Expense: React.FC = () => {
            expenseDate.getFullYear() === now.getFullYear();
   });
   const currentMonthTotal = currentMonthExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+
+  // Filter expenses based on search query
+  const filteredExpenses = expenses.filter(expense => 
+    expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false
+  );
 
   useEffect(() => {
     fetchContributors();
@@ -205,19 +209,20 @@ const Expense: React.FC = () => {
                   <span className="stat-label">This Month</span>
                   <span className="stat-value">{formatAmount(currentMonthTotal)}</span>
                 </div>
-                <div className="stat-item">
-                  <span className="stat-label">Average</span>
-                  <span className="stat-value">{formatAmount(averageAmount)}</span>
-                </div>
-                <div className="stat-item">
-                  <span className="stat-label">Highest</span>
-                  <span className="stat-value">{formatAmount(maxExpense)}</span>
-                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
+      <div className="search-container">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by Paid To"
+            className="search-input"
+          />
+        </div>
       <div className="page-content">
         {(showAddForm || editingExpense) && (
           <AddExpenseForm
@@ -257,7 +262,7 @@ const Expense: React.FC = () => {
           <p className="status-message error">{error}</p>
         ) : (
           <div className="data-list">
-            {expenses.map((expense) => (
+            {filteredExpenses.map((expense) => (
               <div key={expense.id} className="data-item">
                 <div className="data-main">
                   <h3>{formatAmount(expense.amount)}</h3>
@@ -319,7 +324,7 @@ const Expense: React.FC = () => {
                 </div>
               </div>
             ))}
-            {expenses.length === 0 && (
+            {filteredExpenses.length === 0 && (
               <p className="status-message">No expenses found</p>
             )}
           </div>
