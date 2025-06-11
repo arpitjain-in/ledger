@@ -7,6 +7,7 @@ import "./Settings.css";
 interface ListItem {
   id: number;
   name: string;
+  type?: string;
 }
 
 const Settings: React.FC = () => {
@@ -15,7 +16,12 @@ const Settings: React.FC = () => {
   const [types, setTypes] = useState<ListItem[]>([]);
   const [vendors, setVendors] = useState<ListItem[]>([]);
   const [activeSection, setActiveSection] = useState<'category' | 'type' | 'vendor' | null>(null);
-  const [newItem, setNewItem] = useState({ category: "", type: "", vendor: "" });
+  const [newItem, setNewItem] = useState({ 
+    category: "", 
+    type: "", 
+    vendor: "",
+    vendorType: "" // Add vendorType to the state
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -30,7 +36,7 @@ const Settings: React.FC = () => {
       const [categoriesRes, typesRes, vendorsRes] = await Promise.all([
         supabase.from("CategoryListTable").select("*").order('name'),
         supabase.from("TypeListTable").select("*").order('name'),
-        supabase.from("VendorListTable").select("*").order('name')
+        supabase.from("VendorListTable").select("id, name, type").order('name')
       ]);
 
       if (categoriesRes.error) throw categoriesRes.error;
@@ -51,17 +57,26 @@ const Settings: React.FC = () => {
     try {
       const value = newItem[type].trim();
       if (!value) return;
+      
+      // Validate vendor type is selected for vendors
+      if (type === 'vendor' && !newItem.vendorType) {
+        setError("Please select a vendor type");
+        return;
+      }
 
       const table = type === 'category' ? 'CategoryListTable' : 
                    type === 'type' ? 'TypeListTable' : 'VendorListTable';
 
       const { error } = await supabase
         .from(table)
-        .insert([{ name: value }]);
+        .insert([{ 
+          name: value,
+          ...(type === 'vendor' && { type: newItem.vendorType })
+        }]);
 
       if (error) throw error;
 
-      setNewItem(prev => ({ ...prev, [type]: "" }));
+      setNewItem(prev => ({ ...prev, [type]: "", ...(type === 'vendor' && { vendorType: "" }) }));
       setSuccessMessage(`${type.charAt(0).toUpperCase() + type.slice(1)} added successfully`);
       setTimeout(() => setSuccessMessage(null), 3000);
       fetchData();
@@ -90,6 +105,11 @@ const Settings: React.FC = () => {
     }
   };
 
+  const vendorTypes = [
+    "Shop and Service Provider",
+    "Land Seller"
+  ];
+
   const renderSection = (title: string, items: ListItem[], type: 'category' | 'type' | 'vendor') => (
     <div className="settings-section">
       <div 
@@ -109,6 +129,18 @@ const Settings: React.FC = () => {
               placeholder={`Add new ${type}`}
               className="add-item-input"
             />
+            {type === 'vendor' && (
+              <select
+                value={newItem.vendorType}
+                onChange={(e) => setNewItem(prev => ({ ...prev, vendorType: e.target.value }))}
+                className="vendor-type-select"
+              >
+                <option value="">Select vendor type</option>
+                {vendorTypes.map((vt, index) => (
+                  <option key={index} value={vt}>{vt}</option>
+                ))}
+              </select>
+            )}
             <button
               onClick={() => handleAdd(type)}
               className="add-item-button"
@@ -121,6 +153,20 @@ const Settings: React.FC = () => {
             {items.map(item => (
               <div key={item.id} className="item-row">
                 <span>{item.name}</span>
+                {type === 'vendor' && item.type && (
+                  <span className="vendor-type" style={{
+                    fontSize: '0.8em',
+                    textAlign: 'right',
+                    marginLeft: 'auto',
+                    marginRight: '8px',
+                    maxWidth: '120px',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                    whiteSpace: 'nowrap'
+                  }}>
+                    {item.type}
+                  </span>
+                )}
                 <button
                   onClick={() => handleDelete(item.id, type)}
                   className="delete-item-button"

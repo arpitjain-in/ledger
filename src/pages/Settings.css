@@ -61,11 +61,12 @@
   gap: 0.75rem;
   margin-bottom: 1.5rem;
   padding: 1rem;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+  align-items: center;
 }
 
 .add-item-input {
-  flex: 1;
+  flex: 2;
   background: rgba(51, 65, 85, 0.5);
   border: 1px solid rgba(148, 163, 184, 0.2);
   border-radius: 8px;
@@ -73,6 +74,7 @@
   color: #f8fafc;
   font-size: 0.9rem;
   transition: all 0.2s ease;
+  min-width: 0; /* Prevents flex item from overflowing */
 }
 
 .add-item-input:focus {
@@ -81,7 +83,30 @@
   box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2);
 }
 
+.vendor-type-select {
+  flex: 1.5;
+  padding: 0.75rem;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: rgba(51, 65, 85, 0.5);
+  color: #f8fafc;
+  min-width: 0; /* Prevents flex item from overflowing */
+}
+
+.vendor-type-select:focus {
+  outline: none;
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2);
+}
+
+.vendor-type-select option {
+  background: #1e293b;
+  color: #f8fafc;
+}
+
 .add-item-button {
+  flex: 0 0 auto; /* Prevents button from growing or shrinking */
   background: rgba(16, 185, 129, 0.1);
   color: #34d399;
   border: 1px solid rgba(52, 211, 153, 0.2);
@@ -90,6 +115,7 @@
   cursor: pointer;
   transition: all 0.2s ease;
   font-weight: 500;
+  white-space: nowrap; /* Keeps button text in one line */
 }
 
 .add-item-button:hover:not(:disabled) {
@@ -166,9 +192,30 @@
   
   .add-item-form {
     flex-direction: column;
+    gap: 1rem;
+    padding: 1rem;
+  }
+  
+  .add-item-input,
+  .vendor-type-select {
+    width: 100%;
+    flex: none;
   }
   
   .add-item-button {
     width: 100%;
+    margin-top: 0.5rem;
+  }
+  
+  .item-row {
+    padding: 0.625rem 0.875rem;
+  }
+
+  .vendor-type {
+    display: block;
+    margin-top: 0.25rem;
+    margin-left: 0 !important;
+    text-align: left !important;
+    max-width: none !important;
   }
 }
