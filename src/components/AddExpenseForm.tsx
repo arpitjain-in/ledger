@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
 import "./AddExpenseForm.css";
+import dayjs from "dayjs";
 
 interface Contributor {
   id: number;
@@ -39,6 +40,33 @@ interface AddExpenseFormProps {
   };
 }
 
+// Utility functions for date formatting
+const formatDateForDisplay = (dateStr: string): string => {
+  // const date = new Date(dateStr);
+  // return date.toLocaleDateString('en-GB').split('/').join('/');
+  return dayjs(dateStr).format('DD/MM/YYYY');
+};
+
+const formatDateForDB = (dateStr: string): string => {
+  const [day, month, year] = dateStr.split('/');
+  return `${year}-${month}-${day}`;
+};
+
+// Date validation constants
+const MIN_DATE = "01/01/2023";
+const MAX_DATE = "31/12/2030";
+
+const validateDateRange = (dateStr: string): boolean => {
+  const [day, month, year] = dateStr.split('/').map(Number);
+  const inputDate = new Date(year, month - 1, day);
+  const [minDay, minMonth, minYear] = MIN_DATE.split('/').map(Number);
+  const [maxDay, maxMonth, maxYear] = MAX_DATE.split('/').map(Number);
+  const minDate = new Date(minYear, minMonth - 1, minDay);
+  const maxDate = new Date(maxYear, maxMonth - 1, maxDay);
+  
+  return inputDate >= minDate && inputDate <= maxDate;
+};
+
 const AddExpenseForm: React.FC<AddExpenseFormProps> = ({ onClose, onSuccess, expense }) => {
   const [contributors, setContributors] = useState<Contributor[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -46,7 +74,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({ onClose, onSuccess, exp
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [formData, setFormData] = useState({
     amount: expense ? expense.amount.toString() : "",
-    date: expense ? expense.date : new Date().toISOString().split('T')[0],
+    date: expense ? formatDateForDisplay(expense.date) : formatDateForDisplay(new Date().toISOString()),
     category: expense ? expense.category : "",
     paid_by_id: expense ? expense.paid_by_id.toString() : "",
     paid_to: expense ? expense.paid_to : "",
@@ -117,6 +145,18 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({ onClose, onSuccess, exp
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
+    
+    if (name === 'date') {
+      // Validate date format and range
+      if (value.match(/^\d{2}\/\d{2}\/\d{4}$/)) {
+        if (!validateDateRange(value)) {
+          setError(`Date must be between ${MIN_DATE} and ${MAX_DATE}`);
+          return;
+        }
+        setError(null);
+      }
+    }
+    
     setFormData(prev => ({
       ...prev,
       [name]: value
@@ -131,7 +171,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({ onClose, onSuccess, exp
     try {
         const expenseData = {
             amount: parseFloat(formData.amount),
-            date: formData.date,
+            date: formatDateForDB(formData.date),
             category: formData.category,
             paid_by_id: parseInt(formData.paid_by_id),
             paid_to: formData.paid_to === "Other" ? formData.paid_to_custom : formData.paid_to,
@@ -181,14 +221,17 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({ onClose, onSuccess, exp
           </div>
 
           <div className="form-group">
-            <label htmlFor="date">Date</label>
+            <label htmlFor="date">Date ({MIN_DATE} - {MAX_DATE})</label>
             <input
-              type="date"
+              type="text"
               id="date"
               name="date"
               value={formData.date}
               onChange={handleChange}
               required
+              placeholder="DD/MM/YYYY"
+              pattern="\d{2}/\d{2}/\d{4}"
+              title={`Enter date between ${MIN_DATE} and ${MAX_DATE} in DD/MM/YYYY format`}
             />
           </div>
 
