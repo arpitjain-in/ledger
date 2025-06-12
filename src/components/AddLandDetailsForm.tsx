@@ -1,0 +1,256 @@
+import React, { useState, useEffect } from 'react';
+import { supabase } from '../supabaseClient';
+import './AddLandDetailsForm.css';
+import dayjs from "dayjs";
+
+// Utility functions for date formatting
+const formatDateForDisplay = (dateStr: string): string => {
+  return dayjs(dateStr).format('DD/MM/YYYY');
+};
+
+const formatDateForDB = (dateStr: string): string => {
+  const [day, month, year] = dateStr.split('/');
+  return `${year}-${month}-${day}`;
+};
+
+// Date validation constants
+const MIN_DATE = "01/01/2023";
+const MAX_DATE = "31/12/2030";
+
+const validateDateRange = (dateStr: string): boolean => {
+  const [day, month, year] = dateStr.split('/').map(Number);
+  const inputDate = new Date(year, month - 1, day);
+  const [minDay, minMonth, minYear] = MIN_DATE.split('/').map(Number);
+  const [maxDay, maxMonth, maxYear] = MAX_DATE.split('/').map(Number);
+  const minDate = new Date(minYear, minMonth - 1, minDay);
+  const maxDate = new Date(maxYear, maxMonth - 1, maxDay);
+  
+  return inputDate >= minDate && inputDate <= maxDate;
+};
+
+interface AddLandDetailsFormProps {
+  onClose: () => void;
+  onSuccess: () => void;
+  initialData?: {
+    id: number;
+    area: number;
+    price: number;
+    address: string;
+    remark: string;
+    sellerId: number;
+    purchasedDate: string;
+  } | null;
+}
+
+interface LandDetails {
+  area: number;
+  price: number;
+  address: string;
+  remark: string;
+  sellerId: number;
+  purchasedDate: string;
+}
+
+const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSuccess, initialData }) => {
+  const [formData, setFormData] = useState<LandDetails>({
+    area: initialData?.area || 0,
+    price: initialData?.price || 0,
+    address: initialData?.address || '',
+    remark: initialData?.remark || '',
+    sellerId: initialData?.sellerId || 0,
+    purchasedDate: initialData?.purchasedDate ? formatDateForDisplay(initialData.purchasedDate) : formatDateForDisplay(new Date().toISOString())
+  });
+  
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [vendors, setVendors] = useState<{ id: number; name: string; }[]>([]);
+
+  useEffect(() => {
+    fetchVendors();
+  }, []);
+
+  const fetchVendors = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('VendorListTable')
+        .select('id, name')
+        .eq('type', 'Land Seller')
+        .order('name');
+
+      if (error) throw error;
+      setVendors(data || []);
+    } catch (err) {
+      setError('Failed to load vendors');
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    
+    if (name === 'purchasedDate') {
+      // Validate date format and range
+      if (value.match(/^\d{2}\/\d{2}\/\d{4}$/)) {
+        if (!validateDateRange(value)) {
+          setError(`Date must be between ${MIN_DATE} and ${MAX_DATE}`);
+          return;
+        }
+        setError(null);
+      }
+    }
+    
+    setFormData(prev => ({
+      ...prev,
+      [name]: name === 'sellerId' ? parseInt(value) : value
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    try {
+      const dataToSubmit = {
+        area: parseFloat(formData.area.toString()),
+        price: parseFloat(formData.price.toString()),
+        address: formData.address,
+        remark: formData.remark,
+        sellerId: formData.sellerId,
+        purchasedDate: formatDateForDB(formData.purchasedDate)
+      };
+
+      let error;
+
+      if (initialData) {
+        // Update existing record
+        const { error: updateError } = await supabase
+          .from('LandDetailTable')
+          .update(dataToSubmit)
+          .eq('id', initialData.id);
+        error = updateError;
+      } else {
+        // Insert new record
+        const { error: insertError } = await supabase
+          .from('LandDetailTable')
+          .insert([dataToSubmit]);
+        error = insertError;
+      }
+
+      if (error) throw error;
+
+      onSuccess();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="modal-overlay">
+      <div className="form-container" onClick={e => e.stopPropagation()}>
+        <h2>{initialData ? 'Edit Land Details' : 'Add Land Details'}</h2>
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label htmlFor="sellerId">Land Seller</label>
+            <select
+              id="sellerId"
+              name="sellerId"
+              value={formData.sellerId}
+              onChange={handleChange}
+              required
+              disabled={!!initialData}
+            >
+              <option value="">Select Seller</option>
+              {vendors.map(vendor => (
+                <option key={vendor.id} value={vendor.id}>
+                  {vendor.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="purchasedDate">Purchase Date ({MIN_DATE} - {MAX_DATE})</label>
+            <input
+              type="text"
+              id="purchasedDate"
+              name="purchasedDate"
+              value={formData.purchasedDate}
+              onChange={handleChange}
+              required
+              placeholder="DD/MM/YYYY"
+              pattern="\d{2}/\d{2}/\d{4}"
+              title={`Enter date between ${MIN_DATE} and ${MAX_DATE} in DD/MM/YYYY format`}
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="area">Area (Sq.ft)</label>
+            <input
+              type="number"
+              id="area"
+              name="area"
+              value={formData.area}
+              onChange={handleChange}
+              required
+              min="0"
+              step="0.01"
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="price">Price (₹)</label>
+            <input
+              type="number"
+              id="price"
+              name="price"
+              value={formData.price}
+              onChange={handleChange}
+              required
+              min="0"
+              step="0.01"
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="address">Address</label>
+            <textarea
+              id="address"
+              name="address"
+              value={formData.address}
+              onChange={handleChange}
+              required
+              rows={3}
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="remark">Remark</label>
+            <textarea
+              id="remark"
+              name="remark"
+              value={formData.remark}
+              onChange={handleChange}
+              rows={2}
+            />
+          </div>
+
+          {error && <div className="error-message">{error}</div>}
+
+          <div className="form-actions">
+            <button type="button" onClick={onClose} className="cancel-button">
+              Cancel
+            </button>
+            <button type="submit" className="submit-button" disabled={loading}>
+              {loading ? (initialData ? "Saving..." : "Adding...") : (initialData ? "Save Changes" : "Add Land Details")}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default AddLandDetailsForm;

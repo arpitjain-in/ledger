@@ -35,6 +35,7 @@ const Vendor: React.FC = () => {
       const { data, error } = await supabase
         .from('VendorListTable')
         .select('*')
+        .neq('type', 'Land Seller')
         .order('name');
 
       if (error) throw error;
