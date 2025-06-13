@@ -1,0 +1,123 @@
+/* Base table styles */
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.1);
+  margin-top: 1rem;
+}
+
+.expense-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 1rem 0;
+  background: rgba(30, 41, 59, 0.7);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.expense-table th,
+.expense-table td {
+  padding: 1rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+.expense-table th {
+  background: rgba(51, 65, 85, 0.5);
+  font-weight: 500;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.table-amount {
+  font-weight: 600;
+  color: #34d399;
+}
+
+.table-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+/* Mobile responsive styles */
+@media screen and (max-width: 768px) {
+  .expense-table {
+    display: block;
+  }
+
+  .expense-table thead {
+    display: none;
+  }
+
+  .expense-table tbody {
+    display: block;
+  }
+
+  .expense-table tr {
+    display: block;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .expense-table td {
+    display: flex;
+    padding: 0.5rem 0;
+    border: none;
+    align-items: center;
+  }
+
+  .expense-table td::before {
+    content: attr(data-label);
+    font-weight: 500;
+    color: #94a3b8;
+    width: 120px;
+    min-width: 120px;
+    margin-right: 1rem;
+  }
+
+  .table-actions {
+    justify-content: flex-start;
+    margin-top: 1rem;
+  }
+
+  .table-container {
+    border: none;
+    background: transparent;
+  }
+
+  .expense-table tr {
+    background: rgba(30, 41, 59, 0.7);
+    border-radius: 12px;
+    margin-bottom: 1rem;
+  }
+}
+
+/* Other page styles */
+.filter-section {
+  width: 100%;
+  max-width: 100%;
+  padding: 1rem;
+}
+
+@media screen and (max-width: 768px) {
+  .filter-section {
+    padding: 1rem 0;
+  }
+}
+
+.success-message {
+  background: rgba(16, 185, 129, 0.1);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.2);
+  padding: 0.75rem;
+  border-radius: 8px;
+  text-align: center;
+  margin: 1rem auto;
+  max-width: 600px;
+  animation: fadeIn 0.3s ease-in-out;
+}

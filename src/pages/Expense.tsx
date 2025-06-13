@@ -6,6 +6,7 @@ import AddExpenseForm from "../components/AddExpenseForm";
 import ConfirmDialog from "../components/ConfirmDialog";
 import dayjs from "dayjs";
 import "./PageStyles.css";
+import "./Expense.css";
 
 interface Expense {
   id: number;
