@@ -13,10 +13,9 @@
 
 .settings-section {
   background: rgba(30, 41, 59, 0.7);
-  border: 1px solid #ddd;
   border-radius: 8px;
   margin-bottom: 1rem;
-  padding: 1.5rem;
+  padding: 0;
   backdrop-filter: blur(12px);
 }
 
@@ -85,100 +84,53 @@
 
 .vendor-type-select {
   flex: 1.5;
-  padding: 0.75rem;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 8px;
-  font-size: 0.9rem;
-  background: rgba(51, 65, 85, 0.5);
-  color: #f8fafc;
   min-width: 0; /* Prevents flex item from overflowing */
-}
-
-.vendor-type-select:focus {
-  outline: none;
-  border-color: #60a5fa;
-  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.2);
-}
-
-.vendor-type-select option {
-  background: #1e293b;
-  color: #f8fafc;
-}
-
-.add-item-button {
-  flex: 0 0 auto; /* Prevents button from growing or shrinking */
-  background: rgba(16, 185, 129, 0.1);
-  color: #34d399;
-  border: 1px solid rgba(52, 211, 153, 0.2);
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-weight: 500;
-  white-space: nowrap; /* Keeps button text in one line */
-}
-
-.add-item-button:hover:not(:disabled) {
-  background: rgba(16, 185, 129, 0.2);
-  transform: translateY(-1px);
-}
-
-.add-item-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .items-list {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 1rem;
 }
 
 .item-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  padding: 0.75rem;
   background: rgba(51, 65, 85, 0.3);
-  border: 1px solid rgba(148, 163, 184, 0.1);
-  border-radius: 8px;
-  padding: 0.75rem 1rem;
-  transition: all 0.2s ease;
+  border-radius: 6px;
+  transition: background 0.2s ease;
 }
 
 .item-row:hover {
   background: rgba(51, 65, 85, 0.5);
-  transform: translateX(2px);
+}
+
+.item-row span {
+  flex: 1;
+  margin-right: 1rem;
+  color: #f8fafc;
 }
 
 .delete-item-button {
-  background: transparent;
-  color: #f87171;
-  border: none;
   padding: 0.5rem;
-  border-radius: 6px;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .delete-item-button:hover {
-  background: rgba(239, 68, 68, 0.1);
-  transform: scale(1.1);
-}
-
-.loading-message {
-  text-align: center;
-  color: #94a3b8;
-  font-size: 0.9rem;
-  margin: 2rem 0;
+  color: #ef4444;
 }
 
 @media (max-width: 768px) {
   .settings-content {
-    padding: 1rem;
+    padding: 0rem;
   }
   
   .settings-grid {
@@ -200,6 +152,10 @@
   .vendor-type-select {
     width: 100%;
     flex: none;
+  }
+  
+  .vendor-type-select {
+    margin-top: 0.5rem;
   }
   
   .add-item-button {

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
+import Select from 'react-select';
 import "./PageStyles.css";
 import "./Settings.css";
 
@@ -20,7 +21,7 @@ const Settings: React.FC = () => {
     category: "", 
     type: "", 
     vendor: "",
-    vendorType: "" // Add vendorType to the state
+    vendorType: "" 
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +111,52 @@ const Settings: React.FC = () => {
     "Land Seller"
   ];
 
+  const vendorTypeOptions = vendorTypes.map(vt => ({
+    value: vt,
+    label: vt
+  }));
+
+  const customSelectStyles = {
+    control: (base: any, state: any) => ({
+      ...base,
+      background: 'rgba(30, 41, 59, 0.5)',
+      borderColor: state.isFocused ? '#60a5fa' : 'rgba(148, 163, 184, 0.2)',
+      borderRadius: '8px',
+      padding: '0.2rem',
+      '&:hover': {
+        borderColor: '#60a5fa'
+      }
+    }),
+    menu: (base: any) => ({
+      ...base,
+      background: '#1e293b',
+      border: '1px solid rgba(148, 163, 184, 0.2)',
+      borderRadius: '8px',
+      padding: '0.5rem'
+    }),
+    option: (base: any, state: any) => ({
+      ...base,
+      background: state.isSelected ? '#3b82f6' : state.isFocused ? 'rgba(59, 130, 246, 0.1)' : 'transparent',
+      color: state.isSelected ? 'white' : '#f8fafc',
+      borderRadius: '4px',
+      '&:hover': {
+        background: state.isSelected ? '#3b82f6' : 'rgba(59, 130, 246, 0.1)'
+      }
+    }),
+    singleValue: (base: any) => ({
+      ...base,
+      color: '#f8fafc'
+    }),
+    input: (base: any) => ({
+      ...base,
+      color: '#f8fafc'
+    }),
+    placeholder: (base: any) => ({
+      ...base,
+      color: '#94a3b8'
+    })
+  };
+
   const renderSection = (title: string, items: ListItem[], type: 'category' | 'type' | 'vendor') => (
     <div className="settings-section">
       <div 
@@ -130,16 +177,15 @@ const Settings: React.FC = () => {
               className="add-item-input"
             />
             {type === 'vendor' && (
-              <select
-                value={newItem.vendorType}
-                onChange={(e) => setNewItem(prev => ({ ...prev, vendorType: e.target.value }))}
+              <Select
+                value={newItem.vendorType ? { value: newItem.vendorType, label: newItem.vendorType } : null}
+                onChange={(option: any) => setNewItem(prev => ({ ...prev, vendorType: option?.value || '' }))}
+                options={vendorTypeOptions}
                 className="vendor-type-select"
-              >
-                <option value="">Select vendor type</option>
-                {vendorTypes.map((vt, index) => (
-                  <option key={index} value={vt}>{vt}</option>
-                ))}
-              </select>
+                classNamePrefix="react-select"
+                placeholder="Select vendor type"
+                styles={customSelectStyles}
+              />
             )}
             <button
               onClick={() => handleAdd(type)}

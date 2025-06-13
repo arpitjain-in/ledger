@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import Select from "react-select";
 import { supabase } from "../supabaseClient";
 import AddExpenseForm from "../components/AddExpenseForm";
 import ConfirmDialog from "../components/ConfirmDialog";
@@ -28,6 +29,11 @@ interface Contributor {
   name: string;
 }
 
+interface ContributorOption {
+  value: number | null;
+  label: string;
+}
+
 const Expense: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -35,30 +41,45 @@ const Expense: React.FC = () => {
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [contributors, setContributors] = useState<Contributor[]>([]);
-  const [selectedContributorId, setSelectedContributorId] = useState<number | null>(initialContributorId || null);
+  const [selectedContributorId, setSelectedContributorId] = useState<
+    number | null
+  >(initialContributorId || null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; expenseId: number | null }>({
+  const [deleteConfirm, setDeleteConfirm] = useState<{
+    isOpen: boolean;
+    expenseId: number | null;
+  }>({
     isOpen: false,
-    expenseId: null
+    expenseId: null,
   });
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
-  const totalAmount = expenses.reduce((sum, expense) => sum + expense.amount, 0);
-  const currentMonthExpenses = expenses.filter(e => {
+  const totalAmount = expenses.reduce(
+    (sum, expense) => sum + expense.amount,
+    0
+  );
+  const currentMonthExpenses = expenses.filter((e) => {
     const expenseDate = new Date(e.date);
     const now = new Date();
-    return expenseDate.getMonth() === now.getMonth() && 
-           expenseDate.getFullYear() === now.getFullYear();
+    return (
+      expenseDate.getMonth() === now.getMonth() &&
+      expenseDate.getFullYear() === now.getFullYear()
+    );
   });
-  const currentMonthTotal = currentMonthExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+  const currentMonthTotal = currentMonthExpenses.reduce(
+    (sum, expense) => sum + expense.amount,
+    0
+  );
 
   // Filter expenses based on search query
-  const filteredExpenses = expenses.filter(expense => 
-    expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false
+  const filteredExpenses = expenses.filter(
+    (expense) =>
+      expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ??
+      false
   );
 
   useEffect(() => {
@@ -74,7 +95,7 @@ const Expense: React.FC = () => {
       const { data, error } = await supabase
         .from("ContributorTable")
         .select("id, name")
-        .order('name');
+        .order("name");
 
       if (error) {
         throw error;
@@ -84,7 +105,11 @@ const Expense: React.FC = () => {
         setContributors(data);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred loading contributors");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "An error occurred loading contributors"
+      );
     }
   };
 
@@ -93,14 +118,16 @@ const Expense: React.FC = () => {
       setLoading(true);
       let query = supabase
         .from("ExpenseTable")
-        .select(`
+        .select(
+          `
           *,
           contributors:ContributorTable!paid_by_id(id, name)
-        `)
-        .order('date', { ascending: false });
+        `
+        )
+        .order("date", { ascending: false });
 
       if (selectedContributorId) {
-        query = query.eq('paid_by_id', selectedContributorId);
+        query = query.eq("paid_by_id", selectedContributorId);
       }
 
       const { data, error } = await query;
@@ -129,7 +156,7 @@ const Expense: React.FC = () => {
 
   const handleDeleteConfirm = async () => {
     if (!deleteConfirm.expenseId) return;
-    
+
     setLoading(true);
     setError(null);
     const { error: deleteError } = await supabase
@@ -144,7 +171,7 @@ const Expense: React.FC = () => {
       setTimeout(() => setSuccessMessage(null), 3000);
       fetchExpenses();
     }
-    
+
     setDeleteConfirm({ isOpen: false, expenseId: null });
     setLoading(false);
   };
@@ -158,11 +185,19 @@ const Expense: React.FC = () => {
   };
 
   const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR'
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
     }).format(amount);
   };
+
+  const contributorOptions: ContributorOption[] = [
+    { value: null, label: "All Contributors" },
+    ...contributors.map((contributor) => ({
+      value: contributor.id,
+      label: contributor.name,
+    })),
+  ];
 
   return (
     <div className="page-container">
@@ -173,43 +208,80 @@ const Expense: React.FC = () => {
             <button className="add-button" onClick={() => setShowAddForm(true)}>
               + Add Expense
             </button>
-            <button onClick={() => navigate("/dashboard")} className="back-button">
+            <button
+              onClick={() => navigate("/dashboard")}
+              className="back-button"
+            >
               Back to Dashboard
             </button>
           </div>
         </div>
       </div>
+
       <div className="filter-section">
-        <select
-          value={selectedContributorId || ''}
-          onChange={(e) => setSelectedContributorId(e.target.value ? Number(e.target.value) : null)}
-          className="contributor-filter"
-        >
-          <option value="">All Contributors</option>
-          {contributors.map((contributor) => (
-            <option key={contributor.id} value={contributor.id}>
-              {contributor.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          className=""
+          styles={{
+            container: (provided) => ({
+              ...provided,
+              width: '100vw',
+            }),
+            control: (provided) => ({
+              ...provided,
+              backgroundColor: '#121A2D',
+              borderColor: '#333',
+            }),
+            menu: (provided) => ({
+              ...provided,
+              backgroundColor: '#121A2D',
+            }),
+            option: (provided, state) => ({
+              ...provided,
+              backgroundColor: state.isFocused ? '#333' : '#121A2D',
+              color: '#fff',
+              ':active': {
+                backgroundColor: '#444'
+              }
+            }),
+            singleValue: (provided) => ({
+              ...provided,
+              color: '#fff'
+            }),
+          }}
+          value={contributorOptions.find(
+            (option) => option.value === selectedContributorId
+          )}
+          onChange={(option) => setSelectedContributorId(option?.value ?? null)}
+          options={contributorOptions}
+          isClearable={false}
+          placeholder="Select Contributor"
+          classNamePrefix="react-select"
+        />
       </div>
       <div className="total-amount-header">
         <div className="total-amount-content">
           <div className="total-amount-row">
             <div className="total-amount-info">
-              <h2>
-                {selectedContributorId 
-                  ? `${contributors.find(c => c.id === selectedContributorId)?.name}'s Expenses`
-                  : 'Total Expenses'}
-              </h2>
+              <h3>
+                {selectedContributorId
+                  ? `${
+                      contributors.find((c) => c.id === selectedContributorId)
+                        ?.name
+                    }'s Expenses`
+                  : "Total Expenses"}
+              </h3>
               <div className="total-amount-breakdown">
                 <div className="stat-item">
-                  <span className="stat-label">Total</span>
-                  <span className="stat-value">{formatAmount(totalAmount)}</span>
+                  <span className="stat-label">Total Expenses</span>
+                  <span className="stat-value" style={{ color: '#60a5fa' }}>
+                    {formatAmount(totalAmount)}
+                  </span>
                 </div>
                 <div className="stat-item">
-                  <span className="stat-label">This Month</span>
-                  <span className="stat-value">{formatAmount(currentMonthTotal)}</span>
+                  <span className="stat-label">This Month's Expenses</span>
+                  <span className="stat-value" style={{ color: '#34d399' }}>
+                    {formatAmount(currentMonthTotal)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -217,14 +289,14 @@ const Expense: React.FC = () => {
         </div>
       </div>
       <div className="search-container">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by Paid To"
-            className="search-input"
-          />
-        </div>
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search by Paid To"
+          className="search-input"
+        />
+      </div>
       <div className="page-content">
         {(showAddForm || editingExpense) && (
           <AddExpenseForm
@@ -249,9 +321,18 @@ const Expense: React.FC = () => {
                 </div>
                 <div className="data-meta">
                   <div className="meta-info">
-                    <div className="skeleton skeleton-info" style={{width: '30%'}} />
-                    <div className="skeleton skeleton-info" style={{width: '25%'}} />
-                    <div className="skeleton skeleton-info" style={{width: '35%'}} />
+                    <div
+                      className="skeleton skeleton-info"
+                      style={{ width: "30%" }}
+                    />
+                    <div
+                      className="skeleton skeleton-info"
+                      style={{ width: "25%" }}
+                    />
+                    <div
+                      className="skeleton skeleton-info"
+                      style={{ width: "35%" }}
+                    />
                   </div>
                 </div>
               </div>
@@ -285,7 +366,9 @@ const Expense: React.FC = () => {
                     <td data-label="Type">{expense.type}</td>
                     <td data-label="Category">{expense.category}</td>
                     <td data-label="Purpose">{expense.purpose}</td>
-                    <td data-label="Paid By">{expense.contributors?.name || 'Unknown'}</td>
+                    <td data-label="Paid By">
+                      {expense.contributors?.name || "Unknown"}
+                    </td>
                     <td data-label="Actions">
                       <div className="table-actions">
                         <button
@@ -335,7 +418,9 @@ const Expense: React.FC = () => {
                 ))}
                 {filteredExpenses.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="status-message">No expenses found</td>
+                    <td colSpan={8} className="status-message">
+                      No expenses found
+                    </td>
                   </tr>
                 )}
               </tbody>

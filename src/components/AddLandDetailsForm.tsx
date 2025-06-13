@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import Select from 'react-select';
 import { supabase } from '../supabaseClient';
 import './AddLandDetailsForm.css';
 import dayjs from "dayjs";
@@ -51,6 +52,11 @@ interface LandDetails {
   purchasedDate: string;
 }
 
+interface VendorOption {
+  value: number;
+  label: string;
+}
+
 const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSuccess, initialData }) => {
   const [formData, setFormData] = useState<LandDetails>({
     area: initialData?.area || 0,
@@ -63,7 +69,7 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [vendors, setVendors] = useState<{ id: number; name: string; }[]>([]);
+  const [vendors, setVendors] = useState<VendorOption[]>([]);
 
   useEffect(() => {
     fetchVendors();
@@ -78,29 +84,49 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
         .order('name');
 
       if (error) throw error;
-      setVendors(data || []);
+      setVendors((data || []).map(vendor => ({
+        value: vendor.id,
+        label: vendor.name
+      })));
     } catch (err) {
       setError('Failed to load vendors');
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    
-    if (name === 'purchasedDate') {
-      // Validate date format and range
-      if (value.match(/^\d{2}\/\d{2}\/\d{4}$/)) {
-        if (!validateDateRange(value)) {
-          setError(`Date must be between ${MIN_DATE} and ${MAX_DATE}`);
-          return;
-        }
-        setError(null);
-      }
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement> | null, field?: string) => {
+    if (e === null && field === 'sellerId') {
+      setFormData(prev => ({
+        ...prev,
+        sellerId: 0
+      }));
+      return;
     }
-    
+
+    if (e && 'target' in e) {
+      const { name, value } = e.target;
+      
+      if (name === 'purchasedDate') {
+        // Validate date format and range
+        if (value.match(/^\d{2}\/\d{2}\/\d{4}$/)) {
+          if (!validateDateRange(value)) {
+            setError(`Date must be between ${MIN_DATE} and ${MAX_DATE}`);
+            return;
+          }
+          setError(null);
+        }
+      }
+      
+      setFormData(prev => ({
+        ...prev,
+        [name]: value
+      }));
+    }
+  };
+
+  const handleVendorChange = (option: VendorOption | null) => {
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'sellerId' ? parseInt(value) : value
+      sellerId: option?.value || 0
     }));
   };
 
@@ -154,21 +180,17 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="sellerId">Land Seller</label>
-            <select
+            <Select
               id="sellerId"
-              name="sellerId"
-              value={formData.sellerId}
-              onChange={handleChange}
-              required
-              disabled={!!initialData}
-            >
-              <option value="">Select Seller</option>
-              {vendors.map(vendor => (
-                <option key={vendor.id} value={vendor.id}>
-                  {vendor.name}
-                </option>
-              ))}
-            </select>
+              value={vendors.find(v => v.value === formData.sellerId) || null}
+              onChange={handleVendorChange}
+              options={vendors}
+              isDisabled={!!initialData}
+              isClearable
+              placeholder="Select Seller"
+              className="react-select-container"
+              classNamePrefix="react-select"
+            />
           </div>
 
           <div className="form-group">
