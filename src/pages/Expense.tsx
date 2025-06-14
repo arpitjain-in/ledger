@@ -49,6 +49,7 @@ const Expense: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [paymentModeFilter, setPaymentModeFilter] = useState<string>("all");
   const [deleteConfirm, setDeleteConfirm] = useState<{
     isOpen: boolean;
     expenseId: number | null;
@@ -63,6 +64,13 @@ const Expense: React.FC = () => {
     (sum, expense) => sum + expense.amount,
     0
   );
+
+  const cashExpenses = expenses.filter((expense) => expense.paymentMode === "Cash")
+    .reduce((sum, expense) => sum + expense.amount, 0);
+
+  const bankExpenses = expenses.filter((expense) => expense.paymentMode === "Bank")
+    .reduce((sum, expense) => sum + expense.amount, 0);
+
   const currentMonthExpenses = expenses.filter((e) => {
     const expenseDate = new Date(e.date);
     const now = new Date();
@@ -76,12 +84,20 @@ const Expense: React.FC = () => {
     0
   );
 
-  // Filter expenses based on search query
-  const filteredExpenses = expenses.filter(
-    (expense) =>
+  // Filter expenses based on search query, payment mode and contributor
+  const filteredExpenses = expenses.filter((expense) => {
+    const matchesSearch =
       expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ??
-      false
-  );
+      false;
+    const matchesPaymentMode =
+      paymentModeFilter === "all" || expense.paymentMode === paymentModeFilter;
+    return matchesSearch && matchesPaymentMode;
+  });
+
+  // Get unique payment modes
+  const uniquePaymentModes = Array.from(
+    new Set(expenses.map((expense) => expense.paymentMode))
+  ).filter(Boolean);
 
   useEffect(() => {
     fetchContributors();
@@ -200,6 +216,11 @@ const Expense: React.FC = () => {
     })),
   ];
 
+  const paymentModeOptions = [
+    { value: "all", label: "All Payment Modes" },
+    ...uniquePaymentModes.map((mode) => ({ value: mode, label: mode })),
+  ];
+
   return (
     <div className="page-container">
       <div className="page-header">
@@ -225,28 +246,28 @@ const Expense: React.FC = () => {
           styles={{
             container: (provided) => ({
               ...provided,
-              width: '100vw',
+              width: "100vw",
             }),
             control: (provided) => ({
               ...provided,
-              backgroundColor: '#121A2D',
-              borderColor: '#333',
+              backgroundColor: "#121A2D",
+              borderColor: "#333",
             }),
             menu: (provided) => ({
               ...provided,
-              backgroundColor: '#121A2D',
+              backgroundColor: "#121A2D",
             }),
             option: (provided, state) => ({
               ...provided,
-              backgroundColor: state.isFocused ? '#333' : '#121A2D',
-              color: '#fff',
-              ':active': {
-                backgroundColor: '#444'
-              }
+              backgroundColor: state.isFocused ? "#333" : "#121A2D",
+              color: "#fff",
+              ":active": {
+                backgroundColor: "#444",
+              },
             }),
             singleValue: (provided) => ({
               ...provided,
-              color: '#fff'
+              color: "#fff",
             }),
           }}
           value={contributorOptions.find(
@@ -256,6 +277,44 @@ const Expense: React.FC = () => {
           options={contributorOptions}
           isClearable={false}
           placeholder="Select Contributor"
+          classNamePrefix="react-select"
+        />
+        <Select
+          className="payment-mode-filter"
+          styles={{
+            container: (provided) => ({
+              ...provided,
+              width: "100vw",
+            }),
+            control: (provided) => ({
+              ...provided,
+              backgroundColor: "#121A2D",
+              borderColor: "#333",
+            }),
+            menu: (provided) => ({
+              ...provided,
+              backgroundColor: "#121A2D",
+            }),
+            option: (provided, state) => ({
+              ...provided,
+              backgroundColor: state.isFocused ? "#333" : "#121A2D",
+              color: "#fff",
+              ":active": {
+                backgroundColor: "#444",
+              },
+            }),
+            singleValue: (provided) => ({
+              ...provided,
+              color: "#fff",
+            }),
+          }}
+          value={paymentModeOptions.find(
+            (option) => option.value === paymentModeFilter
+          )}
+          onChange={(option) => setPaymentModeFilter(option?.value ?? "all")}
+          options={paymentModeOptions}
+          isClearable={false}
+          placeholder="Select Payment Mode"
           classNamePrefix="react-select"
         />
       </div>
@@ -274,14 +333,26 @@ const Expense: React.FC = () => {
               <div className="total-amount-breakdown">
                 <div className="stat-item">
                   <span className="stat-label">Total Expenses</span>
-                  <span className="stat-value" style={{ color: '#60a5fa' }}>
+                  <span className="stat-value" style={{ color: "#60a5fa" }}>
                     {formatAmount(totalAmount)}
                   </span>
                 </div>
                 <div className="stat-item">
                   <span className="stat-label">This Month's Expenses</span>
-                  <span className="stat-value" style={{ color: '#34d399' }}>
+                  <span className="stat-value" style={{ color: "#34d399" }}>
                     {formatAmount(currentMonthTotal)}
+                  </span>
+                </div>
+                <div className="stat-item">
+                  <span className="stat-label">Cash Expenses</span>
+                  <span className="stat-value" style={{ color: "#f472b6" }}>
+                    {formatAmount(cashExpenses)}
+                  </span>
+                </div>
+                <div className="stat-item">
+                  <span className="stat-label">Bank Expenses</span>
+                  <span className="stat-value" style={{ color: "#fbbf24" }}>
+                    {formatAmount(bankExpenses)}
                   </span>
                 </div>
               </div>
@@ -352,6 +423,7 @@ const Expense: React.FC = () => {
                   <th>Type</th>
                   <th>Category</th>
                   <th>Purpose</th>
+                  <th>Payment Mode</th>
                   <th>Paid By</th>
                   <th>Actions</th>
                 </tr>
@@ -367,6 +439,7 @@ const Expense: React.FC = () => {
                     <td data-label="Type">{expense.type}</td>
                     <td data-label="Category">{expense.category}</td>
                     <td data-label="Purpose">{expense.purpose}</td>
+                    <td data-label="Payment Mode">{expense.paymentMode}</td>
                     <td data-label="Paid By">
                       {expense.contributors?.name || "Unknown"}
                     </td>

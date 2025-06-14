@@ -429,7 +429,7 @@
 
   .page-content {
     padding: 1rem;
-    margin: 1rem auto;
+    margin: 0rem auto;
   }
   
   .data-item {
@@ -610,6 +610,34 @@
   font-size: 1.25rem;
   font-weight: 500;
   padding: 0px 16px;
+}
+
+.total-amount-breakdown {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(96, 165, 250, 0.2);
+}
+
+.payment-mode-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mode-label {
+  color: #94a3b8;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.mode-amount {
+  color: #f8fafc;
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .total-amount-breakdown {
@@ -849,60 +877,77 @@
 }
 
 .expenses-total {
-  background-color: rgba(59, 130, 246, 0.15);
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
+  background: #f8f9fa;
   border-radius: 12px;
-  font-size: 1.5rem;
-  border: 2px solid rgba(96, 165, 250, 0.3);
-  color: #60a5fa;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  transition: all 0.2s ease;
-  text-align: center;
+  padding: 20px;
+  margin-bottom: 24px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
 }
 
-.expenses-total strong {
-  color: #f8fafc;
-  font-size: 1.75rem;
-  display: block;
-  margin-bottom: 0.5rem;
+.total-amount {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e9ecef;
 }
 
-.expense-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  margin: 1rem 0;
-  background: rgba(30, 41, 59, 0.7);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.expense-table th,
-.expense-table td {
-  padding: 1rem;
-  text-align: left;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-}
-
-.expense-table th {
-  background: rgba(51, 65, 85, 0.5);
+.total-label {
+  font-size: 1.1rem;
+  color: #495057;
   font-weight: 500;
-  color: #94a3b8;
-  white-space: nowrap;
 }
 
-.expense-table tr:last-child td {
-  border-bottom: none;
+.total-value {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #2b2d42;
 }
 
-.expense-table tbody tr {
-  transition: all 0.2s ease;
+.payment-mode-breakdown {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
 }
 
-.expense-table tbody tr:hover {
-  background: rgba(51, 65, 85, 0.3);
+.payment-mode-item {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.mode-icon {
+  font-size: 1.5rem;
+  margin-right: 12px;
+}
+
+.mode-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.mode-label {
+  font-size: 0.9rem;
+  color: #6c757d;
+  margin-bottom: 4px;
+}
+
+.mode-amount {
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: #2b2d42;
+}
+
+.payment-mode-item.cash {
+  background: #fff5f5;
+}
+
+.payment-mode-item.bank {
+  background: #f0f9ff;
 }
 
 .table-amount {

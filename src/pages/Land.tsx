@@ -27,6 +27,7 @@ interface Expense {
   amount: number;
   date: string;
   paid_to: number;
+  paymentMode: "Cash" | "Bank";
 }
 
 const Land: React.FC = () => {
@@ -312,11 +313,42 @@ const Land: React.FC = () => {
       (sum, expense) => sum + expense.amount,
       0
     );
+    const cashExpenses = vendorExpenses
+      .filter((expense) => expense.paymentMode === "Cash")
+      .reduce((sum, expense) => sum + expense.amount, 0);
+    const bankExpenses = vendorExpenses
+      .filter((expense) => expense.paymentMode === "Bank")
+      .reduce((sum, expense) => sum + expense.amount, 0);
 
     return (
       <div className="expenses-list">
         <div className="expenses-total">
-          <strong>Total Expenses:</strong> ₹{totalExpenses.toLocaleString()}
+          <div className="total-amount">
+            <span className="total-label">Total Expenses</span>
+            <span className="total-value">
+              ₹{totalExpenses.toLocaleString()}
+            </span>
+          </div>
+          <div className="payment-mode-breakdown">
+            <div className="payment-mode-item cash">
+              <div className="mode-icon">💵</div>
+              <div className="mode-details">
+                <span className="mode-label">Cash</span>
+                <span className="mode-amount">
+                  ₹{cashExpenses.toLocaleString()}
+                </span>
+              </div>
+            </div>
+            <div className="payment-mode-item bank">
+              <div className="mode-icon">🏦</div>
+              <div className="mode-details">
+                <span className="mode-label">Bank</span>
+                <span className="mode-amount">
+                  ₹{bankExpenses.toLocaleString()}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
         {vendorExpenses.map((expense) => (
           <div key={expense.id} className="expense-item">
