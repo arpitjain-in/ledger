@@ -1,0 +1,23 @@
+.filter-section {
+  display: flex;
+  gap: 1rem;
+  padding: 1rem;
+  align-items: center;
+  background-color: #1a2337;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+}
+
+.payment-mode-filter {
+  min-width: 200px;
+}
+
+@media (max-width: 768px) {
+  .filter-section {
+    flex-direction: column;
+  }
+  
+  .payment-mode-filter {
+    width: 100%;
+  }
+}

@@ -1,50 +1,26 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import Select from "react-select";
 import { supabase } from "../supabaseClient";
+import { PAGINATION } from "../constants";
 import AddExpenseForm from "../components/AddExpenseForm";
 import ConfirmDialog from "../components/ConfirmDialog";
-import dayjs from "dayjs";
+import ExpenseFilters from "../components/ExpenseFilters";
+import ExpenseStats from "../components/ExpenseStats";
+import ExpenseTable from "../components/ExpenseTable";
+import { Expense, Contributor, ContributorOption } from "../types/expense";
 import "./PageStyles.css";
 import "./Expense.css";
 
-interface Expense {
-  id: number;
-  amount: number;
-  date: string;
-  category: string;
-  paid_by_id: number;
-  paid_to: string;
-  purpose: string;
-  type: string;
-  remark: string;
-  paymentMode: string;
-  contributors: {
-    id: number;
-    name: string;
-  } | null;
-}
-
-interface Contributor {
-  id: number;
-  name: string;
-}
-
-interface ContributorOption {
-  value: number | null;
-  label: string;
-}
-
-const Expense: React.FC = () => {
+const ExpensePage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const initialContributorId = location.state?.contributorId;
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [contributors, setContributors] = useState<Contributor[]>([]);
-  const [selectedContributorId, setSelectedContributorId] = useState<
-    number | null
-  >(initialContributorId || null);
+  const [selectedContributorId, setSelectedContributorId] = useState<number | null>(
+    initialContributorId || null
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -59,36 +35,30 @@ const Expense: React.FC = () => {
   });
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
-
-  const totalAmount = expenses.reduce(
-    (sum, expense) => sum + expense.amount,
-    0
-  );
-
-  const cashExpenses = expenses.filter((expense) => expense.paymentMode === "Cash")
-    .reduce((sum, expense) => sum + expense.amount, 0);
-
-  const bankExpenses = expenses.filter((expense) => expense.paymentMode === "Bank")
-    .reduce((sum, expense) => sum + expense.amount, 0);
-
-  const currentMonthExpenses = expenses.filter((e) => {
-    const expenseDate = new Date(e.date);
-    const now = new Date();
-    return (
-      expenseDate.getMonth() === now.getMonth() &&
-      expenseDate.getFullYear() === now.getFullYear()
-    );
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const [stats, setStats] = useState({
+    totalAmount: 0,
+    cashExpenses: 0,
+    bankExpenses: 0,
+    currentMonthTotal: 0
   });
-  const currentMonthTotal = currentMonthExpenses.reduce(
-    (sum, expense) => sum + expense.amount,
-    0
-  );
+  const observer = useRef<IntersectionObserver | undefined>(undefined);
+  const lastExpenseElementRef = useCallback((node: HTMLElement | null) => {
+    if (loading) return;
+    if (observer.current) observer.current.disconnect();
+    observer.current = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && hasMore) {
+        setPage(prevPage => prevPage + 1);
+      }
+    });
+    if (node) observer.current.observe(node);
+  }, [loading, hasMore]);
 
-  // Filter expenses based on search query, payment mode and contributor
+  // Filter expenses based on search query and payment mode
   const filteredExpenses = expenses.filter((expense) => {
     const matchesSearch =
-      expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ??
-      false;
+      expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false;
     const matchesPaymentMode =
       paymentModeFilter === "all" || expense.paymentMode === paymentModeFilter;
     return matchesSearch && matchesPaymentMode;
@@ -99,13 +69,38 @@ const Expense: React.FC = () => {
     new Set(expenses.map((expense) => expense.paymentMode))
   ).filter(Boolean);
 
+  const paymentModeOptions = [
+    { value: "all", label: "All Payment Modes" },
+    ...uniquePaymentModes.map((mode) => ({ value: mode, label: mode })),
+  ];
+
+  const contributorOptions: ContributorOption[] = [
+    { value: null, label: "All Contributors" },
+    ...contributors.map((contributor) => ({
+      value: contributor.id,
+      label: contributor.name,
+    })),
+  ];
+
   useEffect(() => {
     fetchContributors();
   }, []);
 
   useEffect(() => {
-    fetchExpenses();
+    fetchStats();
   }, [selectedContributorId]);
+
+  useEffect(() => {
+    setPage(0);
+    setExpenses([]);
+    setHasMore(true);
+  }, [selectedContributorId, paymentModeFilter, searchQuery]);
+
+  useEffect(() => {
+    if (page === 0 || hasMore) {
+      fetchExpenses();
+    }
+  }, [page, selectedContributorId, paymentModeFilter, searchQuery]);
 
   const fetchContributors = async () => {
     try {
@@ -114,19 +109,47 @@ const Expense: React.FC = () => {
         .select("id, name")
         .order("name");
 
-      if (error) {
-        throw error;
-      }
-
-      if (data) {
-        setContributors(data);
-      }
+      if (error) throw error;
+      if (data) setContributors(data);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "An error occurred loading contributors"
+        err instanceof Error ? err.message : "An error occurred loading contributors"
       );
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      let query = supabase
+        .from("ExpenseTable")
+        .select("amount, date, paymentMode");
+
+      if (selectedContributorId) {
+        query = query.eq("paid_by_id", selectedContributorId);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+      if (data) {
+        const now = new Date();
+        const currentMonthExpenses = data.filter(e => {
+          const expenseDate = new Date(e.date);
+          return expenseDate.getMonth() === now.getMonth() &&
+                 expenseDate.getFullYear() === now.getFullYear();
+        });
+
+        setStats({
+          totalAmount: data.reduce((sum, expense) => sum + expense.amount, 0),
+          cashExpenses: data.filter(e => e.paymentMode === "Cash")
+            .reduce((sum, expense) => sum + expense.amount, 0),
+          bankExpenses: data.filter(e => e.paymentMode === "Bank")
+            .reduce((sum, expense) => sum + expense.amount, 0),
+          currentMonthTotal: currentMonthExpenses.reduce((sum, expense) => sum + expense.amount, 0)
+        });
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An error occurred loading stats");
     }
   };
 
@@ -135,13 +158,12 @@ const Expense: React.FC = () => {
       setLoading(true);
       let query = supabase
         .from("ExpenseTable")
-        .select(
-          `
+        .select(`
           *,
           contributors:ContributorTable!paid_by_id(id, name)
-        `
-        )
-        .order("date", { ascending: false });
+        `)
+        .order("date", { ascending: false })
+        .range(page * PAGINATION.PAGE_SIZE, (page + 1) * PAGINATION.PAGE_SIZE - 1);
 
       if (selectedContributorId) {
         query = query.eq("paid_by_id", selectedContributorId);
@@ -149,12 +171,18 @@ const Expense: React.FC = () => {
 
       const { data, error } = await query;
 
-      if (error) {
-        throw error;
-      }
-
+      if (error) throw error;
       if (data) {
-        setExpenses(data);
+        const filteredData = data.filter((expense) => {
+          const matchesSearch =
+            expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false;
+          const matchesPaymentMode =
+            paymentModeFilter === "all" || expense.paymentMode === paymentModeFilter;
+          return matchesSearch && matchesPaymentMode;
+        });
+
+        setExpenses(prev => page === 0 ? filteredData : [...prev, ...filteredData]);
+        setHasMore(data.length === PAGINATION.PAGE_SIZE);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
@@ -193,33 +221,9 @@ const Expense: React.FC = () => {
     setLoading(false);
   };
 
-  const handleDeleteCancel = () => {
-    setDeleteConfirm({ isOpen: false, expenseId: null });
-  };
-
-  const formatDate = (dateString: string) => {
-    return dayjs(dateString).format("DD MMM YYYY");
-  };
-
-  const formatAmount = (amount: number) => {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-    }).format(amount);
-  };
-
-  const contributorOptions: ContributorOption[] = [
-    { value: null, label: "All Contributors" },
-    ...contributors.map((contributor) => ({
-      value: contributor.id,
-      label: contributor.name,
-    })),
-  ];
-
-  const paymentModeOptions = [
-    { value: "all", label: "All Payment Modes" },
-    ...uniquePaymentModes.map((mode) => ({ value: mode, label: mode })),
-  ];
+  const selectedContributorName = selectedContributorId
+    ? contributors.find((c) => c.id === selectedContributorId)?.name
+    : undefined;
 
   return (
     <div className="page-container">
@@ -230,136 +234,30 @@ const Expense: React.FC = () => {
             <button className="add-button" onClick={() => setShowAddForm(true)}>
               + Add Expense
             </button>
-            <button
-              onClick={() => navigate("/dashboard")}
-              className="back-button"
-            >
+            <button onClick={() => navigate("/dashboard")} className="back-button">
               Back to Dashboard
             </button>
           </div>
         </div>
       </div>
 
-      <div className="filter-section">
-        <Select
-          className=""
-          styles={{
-            container: (provided) => ({
-              ...provided,
-              width: "100vw",
-            }),
-            control: (provided) => ({
-              ...provided,
-              backgroundColor: "#121A2D",
-              borderColor: "#333",
-            }),
-            menu: (provided) => ({
-              ...provided,
-              backgroundColor: "#121A2D",
-            }),
-            option: (provided, state) => ({
-              ...provided,
-              backgroundColor: state.isFocused ? "#333" : "#121A2D",
-              color: "#fff",
-              ":active": {
-                backgroundColor: "#444",
-              },
-            }),
-            singleValue: (provided) => ({
-              ...provided,
-              color: "#fff",
-            }),
-          }}
-          value={contributorOptions.find(
-            (option) => option.value === selectedContributorId
-          )}
-          onChange={(option) => setSelectedContributorId(option?.value ?? null)}
-          options={contributorOptions}
-          isClearable={false}
-          placeholder="Select Contributor"
-          classNamePrefix="react-select"
-        />
-        <Select
-          className="payment-mode-filter"
-          styles={{
-            container: (provided) => ({
-              ...provided,
-              width: "100vw",
-            }),
-            control: (provided) => ({
-              ...provided,
-              backgroundColor: "#121A2D",
-              borderColor: "#333",
-            }),
-            menu: (provided) => ({
-              ...provided,
-              backgroundColor: "#121A2D",
-            }),
-            option: (provided, state) => ({
-              ...provided,
-              backgroundColor: state.isFocused ? "#333" : "#121A2D",
-              color: "#fff",
-              ":active": {
-                backgroundColor: "#444",
-              },
-            }),
-            singleValue: (provided) => ({
-              ...provided,
-              color: "#fff",
-            }),
-          }}
-          value={paymentModeOptions.find(
-            (option) => option.value === paymentModeFilter
-          )}
-          onChange={(option) => setPaymentModeFilter(option?.value ?? "all")}
-          options={paymentModeOptions}
-          isClearable={false}
-          placeholder="Select Payment Mode"
-          classNamePrefix="react-select"
-        />
-      </div>
-      <div className="total-amount-header">
-        <div className="total-amount-content">
-          <div className="total-amount-row">
-            <div className="total-amount-info">
-              <h3>
-                {selectedContributorId
-                  ? `${
-                      contributors.find((c) => c.id === selectedContributorId)
-                        ?.name
-                    }'s Expenses`
-                  : "Total Expenses"}
-              </h3>
-              <div className="total-amount-breakdown">
-                <div className="stat-item">
-                  <span className="stat-label">Total Expenses</span>
-                  <span className="stat-value" style={{ color: "#60a5fa" }}>
-                    {formatAmount(totalAmount)}
-                  </span>
-                </div>
-                <div className="stat-item">
-                  <span className="stat-label">This Month's Expenses</span>
-                  <span className="stat-value" style={{ color: "#34d399" }}>
-                    {formatAmount(currentMonthTotal)}
-                  </span>
-                </div>
-                <div className="stat-item">
-                  <span className="stat-label">Cash Expenses</span>
-                  <span className="stat-value" style={{ color: "#f472b6" }}>
-                    {formatAmount(cashExpenses)}
-                  </span>
-                </div>
-                <div className="stat-item">
-                  <span className="stat-label">Bank Expenses</span>
-                  <span className="stat-value" style={{ color: "#fbbf24" }}>
-                    {formatAmount(bankExpenses)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <ExpenseFilters
+        contributorOptions={contributorOptions}
+        selectedContributorId={selectedContributorId}
+        setSelectedContributorId={setSelectedContributorId}
+        paymentModeFilter={paymentModeFilter}
+        setPaymentModeFilter={setPaymentModeFilter}
+        paymentModeOptions={paymentModeOptions}
+      />
+
+      <ExpenseStats
+        totalAmount={stats.totalAmount}
+        currentMonthTotal={stats.currentMonthTotal}
+        cashExpenses={stats.cashExpenses}
+        bankExpenses={stats.bankExpenses}
+        selectedContributorName={selectedContributorName}
+      />
+
       <div className="search-container">
         <input
           type="text"
@@ -369,6 +267,7 @@ const Expense: React.FC = () => {
           className="search-input"
         />
       </div>
+
       <div className="page-content">
         {(showAddForm || editingExpense) && (
           <AddExpenseForm
@@ -380,137 +279,36 @@ const Expense: React.FC = () => {
             expense={editingExpense || undefined}
           />
         )}
+        
         {successMessage && (
           <div className="success-message">{successMessage}</div>
         )}
-        {loading ? (
-          <div className="data-list">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="skeleton-item">
-                <div className="data-main">
-                  <div className="skeleton skeleton-amount" />
-                  <div className="skeleton skeleton-date" />
-                </div>
-                <div className="data-meta">
-                  <div className="meta-info">
-                    <div
-                      className="skeleton skeleton-info"
-                      style={{ width: "30%" }}
-                    />
-                    <div
-                      className="skeleton skeleton-info"
-                      style={{ width: "25%" }}
-                    />
-                    <div
-                      className="skeleton skeleton-info"
-                      style={{ width: "35%" }}
-                    />
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : error ? (
+
+        {error ? (
           <p className="status-message error">{error}</p>
         ) : (
-          <div className="table-container">
-            <table className="expense-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Amount</th>
-                  <th>Paid To</th>
-                  <th>Type</th>
-                  <th>Category</th>
-                  <th>Purpose</th>
-                  <th>Payment Mode</th>
-                  <th>Paid By</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredExpenses.map((expense) => (
-                  <tr key={expense.id}>
-                    <td data-label="Date">{formatDate(expense.date)}</td>
-                    <td data-label="Amount" className="table-amount">
-                      {formatAmount(expense.amount)}
-                    </td>
-                    <td data-label="Paid To">{expense.paid_to}</td>
-                    <td data-label="Type">{expense.type}</td>
-                    <td data-label="Category">{expense.category}</td>
-                    <td data-label="Purpose">{expense.purpose}</td>
-                    <td data-label="Payment Mode">{expense.paymentMode}</td>
-                    <td data-label="Paid By">
-                      {expense.contributors?.name || "Unknown"}
-                    </td>
-                    <td data-label="Actions">
-                      <div className="table-actions">
-                        <button
-                          onClick={() => setEditingExpense(expense)}
-                          className="edit-btn"
-                          title="Edit expense"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                          </svg>
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(expense.id)}
-                          className="delete-btn"
-                          title="Delete expense"
-                        >
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <path d="M3 6h18"></path>
-                            <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
-                            <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
-                          </svg>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {filteredExpenses.length === 0 && (
-                  <tr>
-                    <td colSpan={8} className="status-message">
-                      No expenses found
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+          <div>
+            <ExpenseTable
+              expenses={filteredExpenses}
+              onEdit={setEditingExpense}
+              onDelete={handleDeleteClick}
+              loading={loading}
+              lastExpenseElementRef={lastExpenseElementRef}
+            />
+            {loading && <p>Loading more expenses...</p>}
           </div>
         )}
+
         <ConfirmDialog
           isOpen={deleteConfirm.isOpen}
           title="Delete Expense"
           message="Are you sure you want to delete this expense? This action cannot be undone."
           onConfirm={handleDeleteConfirm}
-          onCancel={handleDeleteCancel}
+          onCancel={() => setDeleteConfirm({ isOpen: false, expenseId: null })}
         />
       </div>
     </div>
   );
 };
 
-export default Expense;
+export default ExpensePage;
