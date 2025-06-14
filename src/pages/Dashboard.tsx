@@ -1,10 +1,12 @@
 // src/pages/Dashboard.tsx
 import { supabase } from "../supabaseClient";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../useAuth";
 import "./Dashboard.css";
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -23,7 +25,10 @@ const Dashboard: React.FC = () => {
   return (
     <div className="dashboard-container">
       <div className="dashboard-header">
-        <h1>Dashboard</h1>
+        <div>
+          <h1>Dashboard</h1>
+          {user && <p className="welcome-message">Welcome, {user.email}</p>}
+        </div>
         <button onClick={handleLogout} className="logout-button">Logout</button>
       </div>
       <div className="nav-list">
