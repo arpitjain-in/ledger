@@ -4,6 +4,7 @@ import { supabase } from "../supabaseClient";
 import AddLandDetailsForm from "../components/AddLandDetailsForm";
 import dayjs from "dayjs";
 import "./PageStyles.css";
+import "./Land.css";
 import ConfirmDialog from "../components/ConfirmDialog";
 
 interface Vendor {
@@ -41,6 +42,7 @@ const Land: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingLand, setEditingLand] = useState<LandDetails | null>(null);
+  const [activeTab, setActiveTab] = useState<'land' | 'expenses'>('land');
   const [deleteConfirm, setDeleteConfirm] = useState<{
     isOpen: boolean;
     landId: number | null;
@@ -146,30 +148,6 @@ const Land: React.FC = () => {
     setEditingLand(land);
     setShowAddForm(true);
   };
-
-  // const handleDelete = async (landId: number) => {
-  //   if (!confirm("Are you sure you want to delete this land detail?")) return;
-
-  //   try {
-  //     const { error } = await supabase
-  //       .from("LandDetailTable")
-  //       .delete()
-  //       .eq("id", landId);
-
-  //     if (error) throw error;
-
-  //     // Refresh the land details
-  //     if (selectedVendor) {
-  //       fetchLandDetail(selectedVendor);
-  //     }
-  //   } catch (err) {
-  //     setError(
-  //       err instanceof Error
-  //         ? err.message
-  //         : "An error occurred while deleting land details"
-  //     );
-  //   }
-  // };
 
   const handleDeleteClick = (landId: number) => {
     setDeleteConfirm({ isOpen: true, landId });
@@ -432,7 +410,7 @@ const Land: React.FC = () => {
                   <div className="expenses-header">
                     <h2>
                       <span className="vendor-name">{selectedVendor.name}</span>
-                      <span className="section-label">Expenses</span>
+                      <span className="section-label">Details</span>
                     </h2>
                     <button
                       onClick={closeExpensesPanel}
@@ -464,8 +442,30 @@ const Land: React.FC = () => {
                     </button>
                   </div>
                   <div className="expenses-content">
-                    <div>{renderLandDetail()}</div>
-                    <div style={{ marginTop: 16 }}>{renderExpensesList()}</div>
+                    <div className="tab-container">
+                      <div className="tab-buttons">
+                        <button 
+                          className={`tab-button ${activeTab === 'land' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('land')}
+                        >
+                          Land Details
+                        </button>
+                        <button 
+                          className={`tab-button ${activeTab === 'expenses' ? 'active' : ''}`}
+                          onClick={() => setActiveTab('expenses')}
+                        >
+                          Expenses
+                        </button>
+                      </div>
+                      <div className="tab-content">
+                        <div className={`${activeTab === 'land' ? 'active' : ''}`}>
+                          {renderLandDetail()}
+                        </div>
+                        <div className={`${activeTab === 'expenses' ? 'active' : ''}`}>
+                          {renderExpensesList()}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </>
               )}
