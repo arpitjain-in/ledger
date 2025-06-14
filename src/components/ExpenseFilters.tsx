@@ -15,7 +15,9 @@ interface ExpenseFiltersProps {
 const selectStyles = {
   container: (provided: any) => ({
     ...provided,
-    width: "100vw",
+    // width: "100%",
+    minWidth: "150px",
+    maxWidth: "300px",
   }),
   control: (provided: any) => ({
     ...provided,

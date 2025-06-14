@@ -6,18 +6,16 @@
   background-color: #1a2337;
   border-radius: 8px;
   margin-bottom: 1rem;
+  flex-wrap: wrap;
 }
 
 .payment-mode-filter {
-  min-width: 200px;
+  min-width: 150px;
 }
 
 @media (max-width: 768px) {
   .filter-section {
-    flex-direction: column;
-  }
-  
-  .payment-mode-filter {
-    width: 100%;
+    gap: 0.5rem;
+    padding: 0.75rem;
   }
 }
