@@ -116,22 +116,31 @@ export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
 
   const options = {
     responsive: true,
+    maintainAspectRatio: false,
     plugins: {
       legend: {
         position: 'top' as const,
+        display: window.innerWidth > 768,
+        labels: {
+          boxWidth: window.innerWidth > 768 ? 40 : 20,
+          padding: window.innerWidth > 768 ? 10 : 5
+        }
       },
       title: {
         display: true,
         text: showPaymentMode 
           ? 'Cumulative Expenses by Contributor and Payment Mode'
           : 'Cumulative Expenses by Contributor',
+        font: {
+          size: window.innerWidth > 768 ? 16 : 14
+        }
       },
       tooltip: {
         callbacks: {
           title: (context: any) => {
             const date = new Date(context[0].label);
             return date.toLocaleDateString('en-US', {
-              weekday: 'short',
+              weekday: window.innerWidth > 768 ? 'short' : undefined,
               year: 'numeric',
               month: 'short',
               day: 'numeric'
@@ -144,7 +153,7 @@ export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
       y: {
         beginAtZero: true,
         title: {
-          display: true,
+          display: window.innerWidth > 768,
           text: 'Cumulative Amount',
           color: '#666'
         },
@@ -154,7 +163,8 @@ export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
           lineWidth: 1
         },
         ticks: {
-          color: '#666'
+          color: '#666',
+          maxTicksLimit: window.innerWidth > 768 ? undefined : 6
         },
         border: {
           color: '#999',
@@ -163,14 +173,16 @@ export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
       },
       x: {
         title: {
-          display: true,
+          display: window.innerWidth > 768,
           text: 'Date',
           color: '#666'
         },
         ticks: {
           maxRotation: 45,
           minRotation: 45,
-          color: '#666'
+          color: '#666',
+          maxTicksLimit: window.innerWidth > 768 ? undefined : 8,
+          autoSkip: true
         },
         grid: {
           color: 'rgba(148, 163, 184, 0.2)',

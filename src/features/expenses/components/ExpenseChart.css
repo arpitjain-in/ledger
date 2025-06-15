@@ -3,12 +3,18 @@
   background: rgba(30, 41, 59, 0.7);
   border-radius: 12px;
   border: 1px solid rgba(148, 163, 184, 0.1);
+  width: 100%;
+  min-height: 300px;
+  max-height: 600px;
+  overflow: hidden;
 }
 
 .chart-header {
   display: flex;
   justify-content: flex-end;
   margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .toggle-button {
@@ -19,6 +25,8 @@
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s;
+  width: auto;
+  min-width: 120px;
 }
 
 .toggle-button:hover {
@@ -29,4 +37,15 @@
 .toggle-button.active {
   background: #3b82f6;
   border-color: #60a5fa;
+}
+
+@media (max-width: 768px) {
+  .expense-chart {
+    padding: 0.5rem;
+    min-height: 250px;
+  }
+
+  .chart-header {
+    justify-content: center;
+  }
 }
