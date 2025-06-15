@@ -16,6 +16,7 @@ const Dashboard: React.FC = () => {
   const navigationItems = [
     { title: "Contributor", path: "/contributor", icon: "👥" },
     { title: "Expense", path: "/expense", icon: "💰" },
+    { title: "Charts", path: "/charts", icon: "📊" },
     { title: "Land", path: "/land", icon: "🏗️" },
     { title: "Inventory", path: "/inventory", icon: "📦" },
     { title: "Vendor Management", path: "/vendor", icon: "🏢" },

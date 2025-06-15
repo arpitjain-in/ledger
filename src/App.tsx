@@ -7,6 +7,7 @@ import Land from "@/features/land/components/Land";
 import Inventory from "@/features/inventory/components/Inventory";
 import Settings from "@/features/settings/components/Settings";
 import Vendor from "@/features/vendors/components/Vendor";
+import Charts from "@/pages/Charts";
 import ProtectedRoute from "@/features/auth/components/ProtectedRoute";
 
 const App: React.FC = () => {
@@ -35,6 +36,14 @@ const App: React.FC = () => {
           element={
             <ProtectedRoute>
               <Expense />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/charts"
+          element={
+            <ProtectedRoute>
+              <Charts />
             </ProtectedRoute>
           }
         />
