@@ -117,84 +117,75 @@ export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
   const options = {
     responsive: true,
     plugins: {
-        legend: {
-            position: 'top' as const,
-            labels: {
-                color: '#f8fafc',
-                font: {
-                    size: 12
-                }
-            }
-        },
-        title: {
-            display: true,
-            text: showPaymentMode 
-                ? 'Cumulative Expenses by Contributor and Payment Mode'
-                : 'Cumulative Expenses by Contributor',
-            color: '#f8fafc',
-            font: {
-                size: 16,
-                weight: 'bolder'
-            }
-        },
-        tooltip: {
-            callbacks: {
-                title: (context: any) => {
-                    const date = new Date(context[0].label);
-                    return date.toLocaleDateString('en-US', {
-                        weekday: 'short',
-                        year: 'numeric',
-                        month: 'short',
-                        day: 'numeric'
-                    });
-                }
-            }
+      legend: {
+        position: 'top' as const,
+      },
+      title: {
+        display: true,
+        text: showPaymentMode 
+          ? 'Cumulative Expenses by Contributor and Payment Mode'
+          : 'Cumulative Expenses by Contributor',
+      },
+      tooltip: {
+        callbacks: {
+          title: (context: any) => {
+            const date = new Date(context[0].label);
+            return date.toLocaleDateString('en-US', {
+              weekday: 'short',
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric'
+            });
+          }
         }
+      }
     },
     scales: {
-        y: {
-            beginAtZero: true,
-            title: {
-                display: true,
-                text: 'Cumulative Amount',
-                color: '#f8fafc'
-            },
-            grid: {
-                color: 'rgba(148, 163, 184, 0.2)',
-                drawBorder: true,
-                drawOnChartArea: true
-            },
-            ticks: {
-                color: '#94a3b8',
-                font: {
-                    size: 11
-                }
-            }
+      y: {
+        beginAtZero: true,
+        title: {
+          display: true,
+          text: 'Cumulative Amount',
+          color: '#666'
         },
-        x: {
-            title: {
-                display: true,
-                text: 'Date',
-                color: '#f8fafc'
-            },
-            ticks: {
-                maxRotation: 45,
-                minRotation: 45,
-                color: '#94a3b8',
-                font: {
-                    size: 11
-                }
-            },
-            grid: {
-                color: 'rgba(148, 163, 184, 0.2)',
-                drawBorder: true,
-                drawOnChartArea: true
-            }
+        grid: {
+          color: 'rgba(148, 163, 184, 0.2)',
+          drawBorder: true,
+          lineWidth: 1
+        },
+        ticks: {
+          color: '#666'
+        },
+        border: {
+          color: '#999',
+          width: 1
         }
+      },
+      x: {
+        title: {
+          display: true,
+          text: 'Date',
+          color: '#666'
+        },
+        ticks: {
+          maxRotation: 45,
+          minRotation: 45,
+          color: '#666'
+        },
+        grid: {
+          color: 'rgba(148, 163, 184, 0.2)',
+          drawBorder: true,
+          lineWidth: 1
+        },
+        border: {
+          color: '#999',
+          width: 1
+        }
+      }
     },
     interaction: {
-        intersect: false,
-        mode: 'index' as InteractionMode
+      intersect: false,
+      mode: 'index' as InteractionMode
     }
   };
 
