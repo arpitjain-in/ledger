@@ -1,6 +1,6 @@
 import React from "react";
 import Select from "react-select";
-import { ContributorOption } from "../types/expense";
+import { ContributorOption } from "@/shared/types/expense";
 import "./ExpenseFilters.css";
 
 interface ExpenseFiltersProps {

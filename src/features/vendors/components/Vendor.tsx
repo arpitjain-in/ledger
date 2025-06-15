@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '../supabaseClient';
-import './PageStyles.css';
+import { supabase } from '@/core/supabaseClient';
+import '@/shared/styles/PageStyles.css';
 
 interface Vendor {
   id: number;

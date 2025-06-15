@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Select from 'react-select';
-import { supabase } from '../supabaseClient';
+import { supabase } from '@/core/supabaseClient';
 import './AddLandDetailsForm.css';
 import dayjs from "dayjs";
 

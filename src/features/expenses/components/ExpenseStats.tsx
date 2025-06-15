@@ -1,5 +1,5 @@
 import React from "react";
-import { formatAmount } from "../utils/formatters";
+import { formatAmount } from "@/shared/utils/formatters";
 import "./ExpenseStats.css";
 
 interface ExpenseStatsProps {

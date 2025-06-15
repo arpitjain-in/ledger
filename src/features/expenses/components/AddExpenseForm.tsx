@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { supabase } from "../supabaseClient";
+import { supabase } from "@/core/supabaseClient";
 import "./AddExpenseForm.css";
 import dayjs from "dayjs";
 import Select from "react-select";
-import { useAuth } from "../useAuth";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 
 interface Contributor {
   id: number;

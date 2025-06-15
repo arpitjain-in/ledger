@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "./PageStyles.css";
-import { supabase } from "../supabaseClient";
+import "@/shared/styles/PageStyles.css";
+import { supabase } from "@/core/supabaseClient";
 
 interface Contributor {
   id: number;

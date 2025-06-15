@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "../supabaseClient";
+import { supabase } from "@/core/supabaseClient";
 import Select from 'react-select';
-import "./PageStyles.css";
+import "@/shared/styles/PageStyles.css";
 import "./Settings.css";
 
 interface ListItem {

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "../supabaseClient";
-import AddLandDetailsForm from "../components/AddLandDetailsForm";
+import { supabase } from "@/core/supabaseClient";
+import AddLandDetailsForm from "./AddLandDetailsForm";
 import dayjs from "dayjs";
-import "./PageStyles.css";
+import "@/shared/styles/PageStyles.css";
 import "./Land.css";
-import ConfirmDialog from "../components/ConfirmDialog";
+import ConfirmDialog from "@/shared/components/ConfirmDialog";
 
 interface Vendor {
   id: number;

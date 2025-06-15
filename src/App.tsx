@@ -1,13 +1,13 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import EmailOtpLogin from "./components/EmailOtpLogin";
-import Dashboard from "./pages/Dashboard";
-import Contributor from "./pages/Contributor";
-import Expense from "./pages/Expense";
-import Land from "./pages/Land";
-import Inventory from "./pages/Inventory";
-import Settings from "./pages/Settings";
-import Vendor from "./pages/Vendor";
-import ProtectedRoute from "./ProtectedRoute";
+import EmailOtpLogin from "@/features/auth/components/EmailOtpLogin";
+import Dashboard from "@/core/Dashboard";
+import Contributor from "@/features/contributors/components/Contributor";
+import Expense from "@/features/expenses/components/Expense";
+import Land from "@/features/land/components/Land";
+import Inventory from "@/features/inventory/components/Inventory";
+import Settings from "@/features/settings/components/Settings";
+import Vendor from "@/features/vendors/components/Vendor";
+import ProtectedRoute from "@/features/auth/components/ProtectedRoute";
 
 const App: React.FC = () => {
   return (
@@ -62,7 +62,7 @@ const App: React.FC = () => {
             </ProtectedRoute>
           }
         />
-           <Route
+        <Route
           path="/Vendor"
           element={
             <ProtectedRoute>

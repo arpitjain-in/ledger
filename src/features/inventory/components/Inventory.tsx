@@ -1,6 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import "./PageStyles.css";
+import "@/shared/styles/PageStyles.css";
 
 const Inventory: React.FC = () => {
   const navigate = useNavigate();

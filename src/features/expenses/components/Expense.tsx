@@ -1,14 +1,14 @@
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { supabase } from "../supabaseClient";
-import { PAGINATION } from "../constants";
-import AddExpenseForm from "../components/AddExpenseForm";
-import ConfirmDialog from "../components/ConfirmDialog";
-import ExpenseFilters from "../components/ExpenseFilters";
-import ExpenseStats from "../components/ExpenseStats";
-import ExpenseTable from "../components/ExpenseTable";
-import { Expense, Contributor, ContributorOption } from "../types/expense";
-import "./PageStyles.css";
+import { supabase } from "@/core/supabaseClient";
+import { PAGINATION } from "@/shared/constants";
+import AddExpenseForm from "./AddExpenseForm";
+import ConfirmDialog from "@/shared/components/ConfirmDialog";
+import ExpenseFilters from "./ExpenseFilters";
+import ExpenseStats from "./ExpenseStats";
+import ExpenseTable from "./ExpenseTable";
+import { Expense, Contributor, ContributorOption } from "@/shared/types/expense";
+import "@/shared/styles/PageStyles.css";
 import "./Expense.css";
 
 const ExpensePage: React.FC = () => {

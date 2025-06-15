@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "./supabaseClient";
+import { supabase } from "@/core/supabaseClient";
 import { User } from "@supabase/supabase-js";
 
 interface AuthState {

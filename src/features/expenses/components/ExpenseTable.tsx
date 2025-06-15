@@ -1,6 +1,6 @@
 import React from "react";
-import { Expense } from "../types/expense";
-import { formatDate, formatAmount } from "../utils/formatters";
+import { Expense } from "@/shared/types/expense";
+import { formatDate, formatAmount } from "@/shared/utils/formatters";
 import "./ExpenseTable.css";
 
 interface ExpenseTableProps {

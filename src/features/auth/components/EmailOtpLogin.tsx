@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "../supabaseClient";
-import { useAuth } from "../useAuth";
+import { supabase } from "@/core/supabaseClient";
+import { useAuth } from "../hooks/useAuth";
 import "./EmailOtpLogin.css";
 
 const EmailOtpLogin: React.FC = () => {

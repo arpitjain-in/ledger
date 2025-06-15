@@ -1,7 +1,7 @@
 // src/pages/Dashboard.tsx
-import { supabase } from "../supabaseClient";
+import { supabase } from "./supabaseClient";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../useAuth";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import "./Dashboard.css";
 
 const Dashboard: React.FC = () => {
