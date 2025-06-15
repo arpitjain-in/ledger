@@ -14,7 +14,8 @@ interface Vendor {
 
 interface LandDetails {
   id: number;
-  area: number;
+  areaInBheega: number;
+  areaInSqft: number;
   price: number;
   address: string;
   remark: string;
@@ -210,7 +211,10 @@ const Land: React.FC = () => {
             <div className="expense-info">
               <div className="land-details">
                 <span>
-                  <strong>Area:</strong> {formatNumber(land.area)} sq.ft
+                  <strong>Area In Bheega:</strong> {formatNumber(land.areaInBheega)} sq.ft
+                </span>
+                <span>
+                  <strong>Area In Sqft:</strong> {formatNumber(land.areaInSqft)} sq.ft
                 </span>
                 <span>
                   <strong>Price:</strong> {formatCurrency(land.price)}

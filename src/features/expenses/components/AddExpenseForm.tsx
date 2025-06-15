@@ -435,7 +435,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
             />
           </div>
 
-          <div className="form-group">
+          <div className="form-group payment-mode">
             <label>Mode of Payment</label>
             <div className="radio-group">
               <label>
