@@ -3,6 +3,7 @@ import Select from 'react-select';
 import { supabase } from '@/core/supabaseClient';
 import './AddLandDetailsForm.css';
 import dayjs from "dayjs";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 
 // Utility functions for date formatting
 const formatDateForDisplay = (dateStr: string): string => {
@@ -60,6 +61,7 @@ interface VendorOption {
 }
 
 const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSuccess, initialData }) => {
+  const { user } = useAuth();
   const [formData, setFormData] = useState<LandDetails>({
     areaInBheega: initialData?.areaInBheega || 0,
     areaInSqft: initialData?.areaInSqft || 0,
@@ -156,7 +158,8 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
         address: formData.address,
         remark: formData.remark,
         sellerId: formData.sellerId,
-        purchasedDate: formatDateForDB(formData.purchasedDate)
+        purchasedDate: formatDateForDB(formData.purchasedDate),
+        created_by: user?.email
       };
 
       let error;
