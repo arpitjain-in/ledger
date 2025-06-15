@@ -134,7 +134,7 @@ export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
             color: '#f8fafc',
             font: {
                 size: 16,
-                weight: 'bold'
+                weight: 'bolder'
             }
         },
         tooltip: {
