@@ -301,3 +301,14 @@
     grid-template-columns: 1fr;
   }
 }
+
+.expense-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 0.85rem;
+  color: #666;
+}
+
+.expense-contributor {
+  font-style: italic;
+}

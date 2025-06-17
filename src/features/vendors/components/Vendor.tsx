@@ -6,6 +6,7 @@ import { exportExpensesToPDF } from "@/features/expenses/utils/pdfExport";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import "@/shared/styles/PageStyles.css";
 import "./Vendor.css";
+import dayjs from "dayjs";
 
 interface Vendor {
   id: number;
@@ -36,6 +37,7 @@ const Vendor: React.FC = () => {
         .order("name");
 
       if (error) throw error;
+      
       setVendors(data || []);
     } catch (err) {
       setError(
@@ -53,7 +55,12 @@ const Vendor: React.FC = () => {
       setExpensesLoading(true);
       const { data, error } = await supabase
         .from("ExpenseTable")
-        .select("*")
+        .select(`
+          *,
+          contributors:paid_by_id (
+            name
+          )
+        `)
         .eq("paid_to", vendor.name)
         .order("date", { ascending: false });
 
@@ -165,8 +172,13 @@ const Vendor: React.FC = () => {
           <div key={expense.id} className="expense-item">
             <div className="expense-info">
               <div className="expense-purpose">{expense.purpose}</div>
-              <div className="expense-date">
-                {new Date(expense.date).toLocaleDateString()}
+              <div className="expense-meta">
+                <span className="expense-date">
+                  {dayjs(expense.date).format('DD/MM/YYYY')}
+                </span>
+                <span className="expense-contributor">
+                  Paid by: {expense.contributors?.name}
+                </span>
               </div>
             </div>
             <div className="expense-amount">₹{expense.amount}</div>
