@@ -2,18 +2,22 @@ import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/core/supabaseClient";
 import { PAGINATION } from "@/shared/constants";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import AddExpenseForm from "./AddExpenseForm";
 import ConfirmDialog from "@/shared/components/ConfirmDialog";
 import ExpenseFilters from "./ExpenseFilters";
 import ExpenseStats from "./ExpenseStats";
 import ExpenseTable from "./ExpenseTable";
 import { Expense, Contributor, ContributorOption } from "@/shared/types/expense";
+import { exportExpensesToPDF } from "../utils/pdfExport";
 import "@/shared/styles/PageStyles.css";
 import "./Expense.css";
 
 const ExpensePage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
+
   const initialContributorId = location.state?.contributorId;
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -221,6 +225,54 @@ const ExpensePage: React.FC = () => {
     setLoading(false);
   };
 
+  const handleExportPDF = async () => {
+    try {
+      setLoading(true);
+      let query = supabase
+        .from("ExpenseTable")
+        .select(`
+          *,
+          contributors:ContributorTable!paid_by_id(id, name)
+        `)
+        .order("date", { ascending: false });
+
+      if (selectedContributorId) {
+        query = query.eq("paid_by_id", selectedContributorId);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+      if (data) {
+        const filteredData = data.filter((expense) => {
+          const matchesSearch =
+            expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false;
+          const matchesPaymentMode =
+            paymentModeFilter === "all" || expense.paymentMode === paymentModeFilter;
+          return matchesSearch && matchesPaymentMode;
+        });
+
+        const filteredTotals = {
+          totalAmount: filteredData.reduce((sum, expense) => sum + expense.amount, 0),
+          cashExpenses: filteredData
+            .filter(e => e.paymentMode === "Cash")
+            .reduce((sum, expense) => sum + expense.amount, 0),
+          bankExpenses: filteredData
+            .filter(e => e.paymentMode === "Bank")
+            .reduce((sum, expense) => sum + expense.amount, 0),
+        };
+
+        await exportExpensesToPDF(filteredData, filteredTotals, undefined, user);
+        setSuccessMessage('Expenses exported to PDF successfully');
+        setTimeout(() => setSuccessMessage(null), 3000);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An error occurred while exporting expenses to PDF");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const selectedContributorName = selectedContributorId
     ? contributors.find((c) => c.id === selectedContributorId)?.name
     : undefined;
@@ -233,6 +285,9 @@ const ExpensePage: React.FC = () => {
           <div className="header-actions">
             <button className="add-button" onClick={() => setShowAddForm(true)}>
               + Add Expense
+            </button>
+            <button onClick={handleExportPDF} className="export-button">
+              Export PDF
             </button>
             <button onClick={() => navigate("/dashboard")} className="back-button">
               Back to Dashboard

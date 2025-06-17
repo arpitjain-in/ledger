@@ -1,24 +1,20 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/core/supabaseClient';
-import '@/shared/styles/PageStyles.css';
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/core/supabaseClient";
+import { Expense } from "@/shared/types/expense";
+import { exportExpensesToPDF } from "@/features/expenses/utils/pdfExport";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import "@/shared/styles/PageStyles.css";
+import "./Vendor.css";
 
 interface Vendor {
   id: number;
   name: string;
 }
 
-interface Expense {
-  id: number;
-  purpose: string;
-  amount: number;
-  date: string;
-  paid_to: number;
-  paymentMode: 'Cash' | 'Bank';
-}
-
 const Vendor: React.FC = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [selectedVendor, setSelectedVendor] = useState<Vendor | null>(null);
   const [vendorExpenses, setVendorExpenses] = useState<Expense[]>([]);
@@ -34,15 +30,19 @@ const Vendor: React.FC = () => {
     try {
       setLoading(true);
       const { data, error } = await supabase
-        .from('VendorListTable')
-        .select('*')
-        .neq('type', 'Land Seller')
-        .order('name');
+        .from("VendorListTable")
+        .select("*")
+        .neq("type", "Land Seller")
+        .order("name");
 
       if (error) throw error;
       setVendors(data || []);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred while fetching vendors');
+      setError(
+        err instanceof Error
+          ? err.message
+          : "An error occurred while fetching vendors"
+      );
     } finally {
       setLoading(false);
     }
@@ -52,16 +52,20 @@ const Vendor: React.FC = () => {
     try {
       setExpensesLoading(true);
       const { data, error } = await supabase
-        .from('ExpenseTable')
-        .select('*')
-        .eq('paid_to', vendor.name)
-        .order('date', { ascending: false });
+        .from("ExpenseTable")
+        .select("*")
+        .eq("paid_to", vendor.name)
+        .order("date", { ascending: false });
 
       if (error) throw error;
       setVendorExpenses(data || []);
       setSelectedVendor(vendor);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred while fetching expenses');
+      setError(
+        err instanceof Error
+          ? err.message
+          : "An error occurred while fetching expenses"
+      );
     } finally {
       setExpensesLoading(false);
     }
@@ -72,43 +76,87 @@ const Vendor: React.FC = () => {
     setVendorExpenses([]);
   };
 
+  const handleExportPDF = async () => {
+    if (!selectedVendor) return;
+
+    try {
+      const filteredTotals = {
+        totalAmount: vendorExpenses.reduce(
+          (sum, expense) => sum + expense.amount,
+          0
+        ),
+        cashExpenses: vendorExpenses
+          .filter((expense) => expense.paymentMode === "Cash")
+          .reduce((sum, expense) => sum + expense.amount, 0),
+        bankExpenses: vendorExpenses
+          .filter((expense) => expense.paymentMode === "Bank")
+          .reduce((sum, expense) => sum + expense.amount, 0),
+      };
+
+      await exportExpensesToPDF(
+        vendorExpenses,
+        filteredTotals,
+        undefined,
+        user,
+        selectedVendor.name
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "An error occurred while exporting to PDF"
+      );
+    }
+  };
+
   const renderExpensesList = () => {
     if (expensesLoading) {
       return <div className="status-message">Loading expenses...</div>;
     }
-    
+
     if (vendorExpenses.length === 0) {
-      return <div className="status-message">No expenses found for this vendor</div>;
+      return (
+        <div className="status-message">No expenses found for this vendor</div>
+      );
     }
-    
-    const totalExpenses = vendorExpenses.reduce((sum, expense) => sum + expense.amount, 0);
+
+    const totalExpenses = vendorExpenses.reduce(
+      (sum, expense) => sum + expense.amount,
+      0
+    );
     const cashExpenses = vendorExpenses
-      .filter(expense => expense.paymentMode === 'Cash')
+      .filter((expense) => expense.paymentMode === "Cash")
       .reduce((sum, expense) => sum + expense.amount, 0);
     const bankExpenses = vendorExpenses
-      .filter(expense => expense.paymentMode === 'Bank')
+      .filter((expense) => expense.paymentMode === "Bank")
       .reduce((sum, expense) => sum + expense.amount, 0);
-    
+
     return (
       <div className="expenses-list">
         <div className="expenses-total">
           <div className="total-amount">
             <span className="total-label">Total Expenses</span>
-            <span className="total-value">₹{totalExpenses.toLocaleString()}</span>
+            <span className="total-value">
+              ₹{totalExpenses.toLocaleString()}
+            </span>
           </div>
           <div className="payment-mode-breakdown">
             <div className="payment-mode-item cash">
               <div className="mode-icon">💵</div>
               <div className="mode-details">
                 <span className="mode-label">Cash</span>
-                <span className="mode-amount">₹{cashExpenses.toLocaleString()}</span>
+                <span className="mode-amount">
+                  ₹{cashExpenses.toLocaleString()}
+                </span>
               </div>
             </div>
             <div className="payment-mode-item bank">
               <div className="mode-icon">🏦</div>
               <div className="mode-details">
                 <span className="mode-label">Bank</span>
-                <span className="mode-amount">₹{bankExpenses.toLocaleString()}</span>
+                <span className="mode-amount">
+                  ₹{bankExpenses.toLocaleString()}
+                </span>
               </div>
             </div>
           </div>
@@ -148,9 +196,11 @@ const Vendor: React.FC = () => {
                 <div className="status-message">No vendors found</div>
               ) : (
                 vendors.map((vendor) => (
-                  <div 
-                    key={vendor.id} 
-                    className={`vendor-card ${selectedVendor?.id === vendor.id ? 'selected' : ''}`}
+                  <div
+                    key={vendor.id}
+                    className={`vendor-card ${
+                      selectedVendor?.id === vendor.id ? "selected" : ""
+                    }`}
                     onClick={() => fetchVendorExpenses(vendor)}
                   >
                     <div className="data-item">
@@ -162,29 +212,70 @@ const Vendor: React.FC = () => {
                 ))
               )}
             </div>
-            
-            <div className={`expenses-section ${selectedVendor ? 'open' : ''}`}>
+
+            <div className={`expenses-section ${selectedVendor ? "open" : ""}`}>
               {selectedVendor && (
                 <>
                   <div className="expenses-header">
-                    <h2>
+                    <div className="vendor-header">
                       <span className="vendor-name">{selectedVendor.name}</span>
-                      <span className="section-label">Expenses</span>
-                    </h2>
-                    <button 
-                      onClick={closeExpensesPanel} 
-                      className="close-panel" 
-                      aria-label="Close panel"
-                    >
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                        <path d="M6 6L18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
-                    </button>
+                      <span className="section-label-medium">Expenses</span>
+                    </div>
+                    <div className="expenses-header-actions">
+                      <button
+                        onClick={handleExportPDF}
+                        className="icon-button export-button"
+                        disabled={vendorExpenses.length === 0}
+                        title="Export PDF"
+                      >
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                      <button
+                        onClick={closeExpensesPanel}
+                        className="icon-button close-button"
+                        aria-label="Close panel"
+                        title="Close panel"
+                      >
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <path
+                            d="M18 6L6 18"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            d="M6 6L18 18"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
-                  <div className="expenses-content">
-                    {renderExpensesList()}
-                  </div>
+                  <div className="expenses-content">{renderExpensesList()}</div>
                 </>
               )}
             </div>
