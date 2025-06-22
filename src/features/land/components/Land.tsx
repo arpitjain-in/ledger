@@ -29,7 +29,7 @@ interface Expense {
   amount: number;
   date: string;
   paid_to: number;
-  paymentMode: "Cash" | "Bank";
+  payment_mode: "Cash" | "Bank";
 }
 
 const Land: React.FC = () => {
@@ -296,10 +296,10 @@ const Land: React.FC = () => {
       0
     );
     const cashExpenses = vendorExpenses
-      .filter((expense) => expense.paymentMode === "Cash")
+      .filter((expense) => expense.payment_mode === "Cash")
       .reduce((sum, expense) => sum + expense.amount, 0);
     const bankExpenses = vendorExpenses
-      .filter((expense) => expense.paymentMode === "Bank")
+      .filter((expense) => expense.payment_mode === "Bank")
       .reduce((sum, expense) => sum + expense.amount, 0);
 
     return (

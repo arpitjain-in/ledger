@@ -70,7 +70,7 @@ const ExpenseTable: React.FC<ExpenseTableProps> = ({
               <td data-label="Type">{expense.type}</td>
               <td data-label="Category">{expense.category}</td>
               <td data-label="Purpose">{expense.purpose}</td>
-              <td data-label="Payment Mode">{expense.paymentMode}</td>
+              <td data-label="Payment Mode">{expense.payment_mode}</td>
               <td data-label="Paid By">
                 {expense.contributors?.name || "Unknown"}
               </td>

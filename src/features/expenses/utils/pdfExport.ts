@@ -85,14 +85,14 @@ export const exportExpensesToPDF = async (
         ? [
             dayjs(expense.date).format("DD/MM/YYYY"),
             `${expense.amount.toFixed(2)}`,
-            expense.paymentMode,
+            expense.payment_mode,
             expense.purpose || "",
           ]
         : [
             dayjs(expense.date).format("DD/MM/YYYY"),
             expense.paid_to || "",
             `${expense.amount.toFixed(2)}`,
-            expense.paymentMode,
+            expense.payment_mode,
             expense.purpose || "",
           ]
     ),

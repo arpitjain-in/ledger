@@ -29,7 +29,7 @@ interface ExpenseChartProps {
 }
 
 export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
-  const [showPaymentMode, setShowPaymentMode] = useState(false);
+  const [showpayment_mode, setShowpayment_mode] = useState(false);
 
   // Process expenses data to get cumulative daily totals by contributor and payment mode
   const processData = () => {
@@ -42,8 +42,8 @@ export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
       const date = new Date(expense.date);
       const dateStr = date.toISOString().split('T')[0]; // YYYY-MM-DD format
       const contributorName = expense.contributors?.name || 'Unknown';
-      const key = showPaymentMode 
-        ? `${contributorName}-${expense.paymentMode}`
+      const key = showpayment_mode 
+        ? `${contributorName}-${expense.payment_mode}`
         : contributorName;
       
       if (!dailyData[dateStr]) {
@@ -60,8 +60,8 @@ export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
     // Get all unique contributors and their payment modes
     const uniqueKeys = Array.from(new Set(expenses.map(e => {
       const contributorName = e.contributors?.name || 'Unknown';
-      return showPaymentMode 
-        ? `${contributorName}-${e.paymentMode}`
+      return showpayment_mode 
+        ? `${contributorName}-${e.payment_mode}`
         : contributorName;
     })));
     
@@ -92,7 +92,7 @@ export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
   const labels = Object.keys(cumulativeData).sort();
 
   const getDatasetColor = (key: string, index: number) => {
-    if (showPaymentMode) {
+    if (showpayment_mode) {
       const [, mode] = key.split('-');
       return mode === 'Cash' 
         ? `hsla(${index * (360 / (uniqueKeys.length/2))}, 70%, 50%, ${mode === 'Cash' ? 0.8 : 0.5})`
@@ -128,7 +128,7 @@ export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
       },
       title: {
         display: true,
-        text: showPaymentMode 
+        text: showpayment_mode 
           ? 'Cumulative Expenses by Contributor and Payment Mode'
           : 'Cumulative Expenses by Contributor',
         font: {
@@ -205,10 +205,10 @@ export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
     <div className="expense-chart">
       <div className="chart-header">
         <button 
-          className={`toggle-button ${showPaymentMode ? 'active' : ''}`}
-          onClick={() => setShowPaymentMode(prev => !prev)}
+          className={`toggle-button ${showpayment_mode ? 'active' : ''}`}
+          onClick={() => setShowpayment_mode(prev => !prev)}
         >
-          {showPaymentMode ? 'Hide Payment Mode' : 'Show Payment Mode'}
+          {showpayment_mode ? 'Hide Payment Mode' : 'Show Payment Mode'}
         </button>
       </div>
       <Line options={options} data={data} />

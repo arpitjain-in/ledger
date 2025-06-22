@@ -7,9 +7,9 @@ interface ExpenseFiltersProps {
   contributorOptions: ContributorOption[];
   selectedContributorId: number | null;
   setSelectedContributorId: (id: number | null) => void;
-  paymentModeFilter: string;
-  setPaymentModeFilter: (mode: string) => void;
-  paymentModeOptions: { value: string; label: string; }[];
+  payment_modeFilter: string;
+  setpayment_modeFilter: (mode: string) => void;
+  payment_modeOptions: { value: string; label: string; }[];
 }
 
 const selectStyles = {
@@ -46,9 +46,9 @@ const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
   contributorOptions,
   selectedContributorId,
   setSelectedContributorId,
-  paymentModeFilter,
-  setPaymentModeFilter,
-  paymentModeOptions,
+  payment_modeFilter,
+  setpayment_modeFilter,
+  payment_modeOptions,
 }) => {
   return (
     <div className="filter-section">
@@ -66,11 +66,11 @@ const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
       <Select
         className="payment-mode-filter"
         styles={selectStyles}
-        value={paymentModeOptions.find(
-          (option) => option.value === paymentModeFilter
+        value={payment_modeOptions.find(
+          (option) => option.value === payment_modeFilter
         )}
-        onChange={(option) => setPaymentModeFilter(option?.value ?? "all")}
-        options={paymentModeOptions}
+        onChange={(option) => setpayment_modeFilter(option?.value ?? "all")}
+        options={payment_modeOptions}
         isClearable={false}
         placeholder="Select Payment Mode"
         classNamePrefix="react-select"

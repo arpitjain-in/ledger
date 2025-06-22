@@ -38,7 +38,7 @@ interface AddExpenseFormProps {
     purpose: string;
     type: string;
     remark: string;
-    paymentMode: string;
+    payment_mode: string;
   };
 }
 
@@ -137,7 +137,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
     purpose: expense ? expense.purpose : "",
     type: expense ? expense.type : "",
     remark: expense ? expense.remark : "",
-    paymentMode: expense ? expense.paymentMode : "Cash",
+    payment_mode: expense ? expense.payment_mode : "Cash",
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -238,7 +238,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
         purpose: formData.purpose,
         type: formData.type,
         remark: formData.remark,
-        paymentMode: formData.paymentMode,
+        payment_mode: formData.payment_mode,
         created_by: user?.email,
       };
 
@@ -441,9 +441,9 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
               <label>
                 <input
                   type="radio"
-                  name="paymentMode"
+                  name="payment_mode"
                   value="Cash"
-                  checked={formData.paymentMode === "Cash"}
+                  checked={formData.payment_mode === "Cash"}
                   onChange={handleChange}
                 />
                 Cash
@@ -451,9 +451,9 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
               <label>
                 <input
                   type="radio"
-                  name="paymentMode"
+                  name="payment_mode"
                   value="Bank"
-                  checked={formData.paymentMode === "Bank"}
+                  checked={formData.payment_mode === "Bank"}
                   onChange={handleChange}
                 />
                 Bank

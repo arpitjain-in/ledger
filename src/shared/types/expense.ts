@@ -8,7 +8,7 @@ export interface Expense {
   purpose: string;
   type: string;
   remark: string;
-  paymentMode: string;
+  payment_mode: string;
   contributors: {
     id: number;
     name: string;

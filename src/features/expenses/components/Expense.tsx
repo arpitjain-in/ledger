@@ -29,7 +29,7 @@ const ExpensePage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [paymentModeFilter, setPaymentModeFilter] = useState<string>("all");
+  const [payment_modeFilter, setpayment_modeFilter] = useState<string>("all");
   const [deleteConfirm, setDeleteConfirm] = useState<{
     isOpen: boolean;
     expenseId: number | null;
@@ -63,19 +63,19 @@ const ExpensePage: React.FC = () => {
   const filteredExpenses = expenses.filter((expense) => {
     const matchesSearch =
       expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false;
-    const matchesPaymentMode =
-      paymentModeFilter === "all" || expense.paymentMode === paymentModeFilter;
-    return matchesSearch && matchesPaymentMode;
+    const matchespayment_mode =
+      payment_modeFilter === "all" || expense.payment_mode === payment_modeFilter;
+    return matchesSearch && matchespayment_mode;
   });
 
   // Get unique payment modes
-  const uniquePaymentModes = Array.from(
-    new Set(expenses.map((expense) => expense.paymentMode))
+  const uniquepayment_modes = Array.from(
+    new Set(expenses.map((expense) => expense.payment_mode))
   ).filter(Boolean);
 
-  const paymentModeOptions = [
+  const payment_modeOptions = [
     { value: "all", label: "All Payment Modes" },
-    ...uniquePaymentModes.map((mode) => ({ value: mode, label: mode })),
+    ...uniquepayment_modes.map((mode) => ({ value: mode, label: mode })),
   ];
 
   const contributorOptions: ContributorOption[] = [
@@ -98,13 +98,13 @@ const ExpensePage: React.FC = () => {
     setPage(0);
     setExpenses([]);
     setHasMore(true);
-  }, [selectedContributorId, paymentModeFilter, searchQuery]);
+  }, [selectedContributorId, payment_modeFilter, searchQuery]);
 
   useEffect(() => {
     if (page === 0 || hasMore) {
       fetchExpenses();
     }
-  }, [page, selectedContributorId, paymentModeFilter, searchQuery]);
+  }, [page, selectedContributorId, payment_modeFilter, searchQuery]);
 
   const fetchContributors = async () => {
     try {
@@ -126,7 +126,7 @@ const ExpensePage: React.FC = () => {
     try {
       let query = supabase
         .from("ExpenseTable")
-        .select("amount, date, paymentMode");
+        .select("amount, date, payment_mode");
 
       if (selectedContributorId) {
         query = query.eq("paid_by_id", selectedContributorId);
@@ -145,9 +145,9 @@ const ExpensePage: React.FC = () => {
 
         setStats({
           totalAmount: data.reduce((sum, expense) => sum + expense.amount, 0),
-          cashExpenses: data.filter(e => e.paymentMode === "Cash")
+          cashExpenses: data.filter(e => e.payment_mode === "Cash")
             .reduce((sum, expense) => sum + expense.amount, 0),
-          bankExpenses: data.filter(e => e.paymentMode === "Bank")
+          bankExpenses: data.filter(e => e.payment_mode === "Bank")
             .reduce((sum, expense) => sum + expense.amount, 0),
           currentMonthTotal: currentMonthExpenses.reduce((sum, expense) => sum + expense.amount, 0)
         });
@@ -180,9 +180,9 @@ const ExpensePage: React.FC = () => {
         const filteredData = data.filter((expense) => {
           const matchesSearch =
             expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false;
-          const matchesPaymentMode =
-            paymentModeFilter === "all" || expense.paymentMode === paymentModeFilter;
-          return matchesSearch && matchesPaymentMode;
+          const matchespayment_mode =
+            payment_modeFilter === "all" || expense.payment_mode === payment_modeFilter;
+          return matchesSearch && matchespayment_mode;
         });
 
         setExpenses(prev => page === 0 ? filteredData : [...prev, ...filteredData]);
@@ -247,18 +247,18 @@ const ExpensePage: React.FC = () => {
         const filteredData = data.filter((expense) => {
           const matchesSearch =
             expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false;
-          const matchesPaymentMode =
-            paymentModeFilter === "all" || expense.paymentMode === paymentModeFilter;
-          return matchesSearch && matchesPaymentMode;
+          const matchespayment_mode =
+            payment_modeFilter === "all" || expense.payment_mode === payment_modeFilter;
+          return matchesSearch && matchespayment_mode;
         });
 
         const filteredTotals = {
           totalAmount: filteredData.reduce((sum, expense) => sum + expense.amount, 0),
           cashExpenses: filteredData
-            .filter(e => e.paymentMode === "Cash")
+            .filter(e => e.payment_mode === "Cash")
             .reduce((sum, expense) => sum + expense.amount, 0),
           bankExpenses: filteredData
-            .filter(e => e.paymentMode === "Bank")
+            .filter(e => e.payment_mode === "Bank")
             .reduce((sum, expense) => sum + expense.amount, 0),
         };
 
@@ -300,9 +300,9 @@ const ExpensePage: React.FC = () => {
         contributorOptions={contributorOptions}
         selectedContributorId={selectedContributorId}
         setSelectedContributorId={setSelectedContributorId}
-        paymentModeFilter={paymentModeFilter}
-        setPaymentModeFilter={setPaymentModeFilter}
-        paymentModeOptions={paymentModeOptions}
+        payment_modeFilter={payment_modeFilter}
+        setpayment_modeFilter={setpayment_modeFilter}
+        payment_modeOptions={payment_modeOptions}
       />
 
       <ExpenseStats
@@ -350,7 +350,7 @@ const ExpensePage: React.FC = () => {
               loading={loading}
               lastExpenseElementRef={lastExpenseElementRef}
             />
-            {loading && <p>Loading more expenses...</p>}
+            {/* {loading && <p>Loading more expenses...</p>} */}
           </div>
         )}
 

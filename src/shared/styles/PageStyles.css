@@ -16,7 +16,7 @@
 .page-header {
   width: 100%;
   max-width: 100%;
-  padding: 1rem min(4rem, 5%);
+  padding: 1rem min(4rem, 3%);
   box-sizing: border-box;
   display: flex;
   justify-content: space-between;
@@ -55,9 +55,9 @@
 
 .page-content {
   width: 100%;
-  max-width: min(1200px, 95%);
+  /* max-width: min(1200px, 95%); */
   /* margin: 2rem auto; */
-  padding: 1rem;
+  padding: 0.5rem;
   box-sizing: border-box;
 }
 
@@ -72,7 +72,7 @@
   flex-direction: column;
   gap: 0.5rem;
   width: 100%;
-  max-width: 600px;
+  /* max-width: 600px; */
   margin: 0 auto;
 }
 
@@ -274,11 +274,11 @@
 }
 
 .search-container {
-  width: 95%;
-  max-width: 600px;
+  width: 100%;
+  /* max-width: 600px; */
   margin: 1rem auto;
   position: relative;
-  padding: 0 1rem;
+  padding: 0 0.5rem;
   box-sizing: border-box;
 }
 
@@ -287,9 +287,9 @@
   box-sizing: border-box;
   background: rgba(30, 41, 59, 0.6);
   border: 2px solid rgba(148, 163, 184, 0.3);
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 1rem 1.5rem;
-  padding-left: 3rem;
+  padding-left: 4rem;
   color: #f8fafc;
   font-size: 1rem;
   transition: all 0.3s ease;
@@ -312,7 +312,7 @@
 .search-container::before {
   content: "";
   position: absolute;
-  left: 1.25rem;
+  left: 3rem;
   top: 50%;
   transform: translateY(-50%);
   width: 18px;
@@ -574,7 +574,7 @@
 
 .total-amount-header {
   width: 95%;
-  max-width: 600px;
+  /* max-width: 600px; */
   background: rgba(30, 41, 59, 0.7);
   border: 1px solid rgba(148, 163, 184, 0.1);
   border-radius: 12px;

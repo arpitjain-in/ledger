@@ -8,6 +8,8 @@ const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
+  
+
   const handleLogout = async () => {
     await supabase.auth.signOut();
     navigate("/login");
