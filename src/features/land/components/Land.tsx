@@ -19,8 +19,8 @@ interface LandDetails {
   price: number;
   address: string;
   remark: string;
-  sellerId: number;
-  purchasedDate: string;
+  seller_id: number;
+  purchased_dt: string;
 }
 
 interface Expense {
@@ -85,8 +85,8 @@ const Land: React.FC = () => {
       const { data, error } = await supabase
         .from("LandDetailTable")
         .select("*")
-        .eq("sellerId", vendor.id)
-        .order("purchasedDate", { ascending: false });
+        .eq("seller_id", vendor.id)
+        .order("purchased_dt", { ascending: false });
 
       if (error) throw error;
       setLandDetails(data || []);
@@ -221,7 +221,7 @@ const Land: React.FC = () => {
                 </span>
                 <span>
                   <strong>Purchase Date:</strong>{" "}
-                  {formatDate(land.purchasedDate)}
+                  {formatDate(land.purchased_dt)}
                 </span>
                 <span>
                   <strong>Address:</strong> {land.address || "N/A"}

@@ -40,8 +40,8 @@ interface AddLandDetailsFormProps {
     price: number;
     address: string;
     remark: string;
-    sellerId: number;
-    purchasedDate: string;
+    seller_id: number;
+    purchased_dt: string;
   } | null;
 }
 
@@ -51,8 +51,8 @@ interface LandDetails {
   price: number;
   address: string;
   remark: string;
-  sellerId: number;
-  purchasedDate: string;
+  seller_id: number;
+  purchased_dt: string;
 }
 
 interface VendorOption {
@@ -68,8 +68,8 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
     price: initialData?.price || 0,
     address: initialData?.address || '',
     remark: initialData?.remark || '',
-    sellerId: initialData?.sellerId || 0,
-    purchasedDate: initialData?.purchasedDate ? formatDateForDisplay(initialData.purchasedDate) : formatDateForDisplay(new Date().toISOString())
+    seller_id: initialData?.seller_id || 0,
+    purchased_dt: initialData?.purchased_dt ? formatDateForDisplay(initialData.purchased_dt) : formatDateForDisplay(new Date().toISOString())
   });
   
   const [totalAreaSqft, setTotalAreaSqft] = useState<number>(0);
@@ -100,10 +100,10 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement> | null, field?: string) => {
-    if (e === null && field === 'sellerId') {
+    if (e === null && field === 'seller_id') {
       setFormData(prev => ({
         ...prev,
-        sellerId: 0
+        seller_id: 0
       }));
       return;
     }
@@ -111,7 +111,7 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
     if (e && 'target' in e) {
       const { name, value } = e.target;
       
-      if (name === 'purchasedDate') {
+      if (name === 'purchased_dt') {
         // Validate date format and range
         if (value.match(/^\d{2}\/\d{2}\/\d{4}$/)) {
           if (!validateDateRange(value)) {
@@ -141,7 +141,7 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
   const handleVendorChange = (option: VendorOption | null) => {
     setFormData(prev => ({
       ...prev,
-      sellerId: option?.value || 0
+      seller_id: option?.value || 0
     }));
   };
 
@@ -157,8 +157,8 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
         price: parseFloat(formData.price.toString()),
         address: formData.address,
         remark: formData.remark,
-        sellerId: formData.sellerId,
-        purchasedDate: formatDateForDB(formData.purchasedDate),
+        seller_id: formData.seller_id,
+        purchased_dt: formatDateForDB(formData.purchased_dt),
         created_by: user?.email
       };
 
@@ -196,10 +196,10 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
         <h2>{initialData ? 'Edit Land Details' : 'Add Land Details'}</h2>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label htmlFor="sellerId">Land Seller</label>
+            <label htmlFor="seller_id">Land Seller</label>
             <Select
-              id="sellerId"
-              value={vendors.find(v => v.value === formData.sellerId) || null}
+              id="seller_id"
+              value={vendors.find(v => v.value === formData.seller_id) || null}
               onChange={handleVendorChange}
               options={vendors}
               isDisabled={!!initialData}
@@ -211,12 +211,12 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
           </div>
 
           <div className="form-group">
-            <label htmlFor="purchasedDate">Purchase Date ({MIN_DATE} - {MAX_DATE})</label>
+            <label htmlFor="purchased_dt">Purchase Date ({MIN_DATE} - {MAX_DATE})</label>
             <input
               type="text"
-              id="purchasedDate"
-              name="purchasedDate"
-              value={formData.purchasedDate}
+              id="purchased_dt"
+              name="purchased_dt"
+              value={formData.purchased_dt}
               onChange={handleChange}
               required
               placeholder="DD/MM/YYYY"
