@@ -15,10 +15,10 @@ interface Category {
   name: string;
 }
 
-interface Type {
-  id: number;
-  name: string;
-}
+// interface Type {
+//   id: number;
+//   name: string;
+// }
 
 interface Vendor {
   id: number;
@@ -123,7 +123,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
   const { user } = useAuth();
   const [contributors, setContributors] = useState<Contributor[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [types, setTypes] = useState<Type[]>([]);
+  // const [types, setTypes] = useState<Type[]>([]);
   const [vendors, setVendors] = useState<Vendor[]>([]);
   const [formData, setFormData] = useState({
     amount: expense ? expense.amount.toString() : "",
@@ -135,7 +135,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
     paid_to: expense ? expense.paid_to : "",
     paid_to_custom: "",
     purpose: expense ? expense.purpose : "",
-    type: expense ? expense.type : "",
+    // type: expense ? expense.type : "",
     remark: expense ? expense.remark : "",
     payment_mode: expense ? expense.payment_mode : "Cash",
   });
@@ -145,7 +145,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
   useEffect(() => {
     fetchContributors();
     fetchCategories();
-    fetchTypes();
+    // fetchTypes();
     fetchVendors();
   }, []);
 
@@ -173,17 +173,17 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
     }
   };
 
-  const fetchTypes = async () => {
-    const { data, error } = await supabase
-      .from("TypeListTable")
-      .select("id, name");
+  // const fetchTypes = async () => {
+  //   const { data, error } = await supabase
+  //     .from("TypeListTable")
+  //     .select("id, name");
 
-    if (error) {
-      setError("Failed to load types");
-    } else if (data) {
-      setTypes(data);
-    }
-  };
+  //   if (error) {
+  //     setError("Failed to load types");
+  //   } else if (data) {
+  //     setTypes(data);
+  //   }
+  // };
 
   const fetchVendors = async () => {
     const { data, error } = await supabase
@@ -236,7 +236,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
             ? formData.paid_to_custom
             : formData.paid_to,
         purpose: formData.purpose,
-        type: formData.type,
+        // type: formData.type,
         remark: formData.remark,
         payment_mode: formData.payment_mode,
         created_by: user?.email,
@@ -385,7 +385,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
             />
           </div>
 
-          <div className="form-group">
+          {/* <div className="form-group">
             <label htmlFor="type">Type</label>
             <Select
               id="type"
@@ -408,7 +408,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
               isSearchable
               required
             />
-          </div>
+          </div> */}
 
           <div className="form-group">
             <label htmlFor="category">Category</label>
