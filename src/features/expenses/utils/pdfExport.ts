@@ -99,6 +99,9 @@ export const exportExpensesToPDF = async (
     styles: {
       font: "helvetica",
       fontSize: 8,
+      cellPadding: 2,
+      lineWidth: 0.5,
+      lineColor: [66, 66, 66],
     },
     headStyles: {
       fillColor: [66, 66, 66],
@@ -141,6 +144,17 @@ export const exportExpensesToPDF = async (
           }
         );
       }
+    },
+    willDrawCell: function (data) {
+      const { cell, doc } = data;
+      // Draw vertical lines
+      doc.setDrawColor(66, 66, 66);
+      doc.setLineWidth(0.5);
+      doc.line(cell.x, cell.y, cell.x, cell.y + cell.height); // left
+      doc.line(cell.x + cell.width, cell.y, cell.x + cell.width, cell.y + cell.height); // right
+      // Draw horizontal lines
+      doc.line(cell.x, cell.y, cell.x + cell.width, cell.y); // top
+      doc.line(cell.x, cell.y + cell.height, cell.x + cell.width, cell.y + cell.height); // bottom
     },
   });
 

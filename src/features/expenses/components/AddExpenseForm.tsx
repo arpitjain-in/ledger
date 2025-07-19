@@ -115,6 +115,55 @@ const customSelectStyles = {
   }),
 };
 
+// Utility to convert number to words (Indian format)
+const numberToWords = (num: string | number): string => {
+  // Handle up to 100 crore (10,000,000,000)
+  const a = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+  const b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  if (typeof num === "string") num = parseFloat(num);
+  if (isNaN(num) || num === 0) return "";
+  if (num > 9999999999) return "Amount too large";
+  let n = Math.floor(num);
+  let str = "";
+  const crore = Math.floor(n / 10000000);
+  n = n % 10000000;
+  const lakh = Math.floor(n / 100000);
+  n = n % 100000;
+  const thousand = Math.floor(n / 1000);
+  n = n % 1000;
+  const hundred = Math.floor(n / 100);
+  n = n % 100;
+  if (crore) {
+    if (crore < 20) str += a[crore] + " Crore ";
+    else str += b[Math.floor(crore / 10)] + (crore % 10 ? " " + a[crore % 10] : "") + " Crore ";
+  }
+  if (lakh) {
+    if (lakh < 20) str += a[lakh] + " Lakh ";
+    else str += b[Math.floor(lakh / 10)] + (lakh % 10 ? " " + a[lakh % 10] : "") + " Lakh ";
+  }
+  if (thousand) {
+    if (thousand < 20) str += a[thousand] + " Thousand ";
+    else str += b[Math.floor(thousand / 10)] + (thousand % 10 ? " " + a[thousand % 10] : "") + " Thousand ";
+  }
+  if (hundred) str += a[hundred] + " Hundred ";
+  if (n > 0) {
+    if (str !== "") str += "and ";
+    if (n < 20) str += a[n];
+    else str += b[Math.floor(n / 10)] + (n % 10 ? " " + a[n % 10] : "");
+  }
+  str = str.trim();
+  if (str) str += " rupees";
+  if (num % 1 !== 0) {
+    const paise = Math.round((num % 1) * 100);
+    if (paise) {
+      if (paise < 20) str += ` and ${a[paise]} paise`;
+      else str += ` and ${b[Math.floor(paise/10)]}${paise%10 ? " " + a[paise%10] : ""} paise`;
+    }
+  }
+  if (str) str += " only";
+  return str;
+};
+
 const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
   onClose,
   onSuccess,
@@ -277,6 +326,12 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
               min="0"
               step="0.01"
             />
+            {/* Amount in words */}
+            {formData.amount && !isNaN(Number(formData.amount)) && (
+              <div className="amount-in-words" style={{ color: '#94a3b8', fontSize: '0.95em', marginTop: '0.3em' }}>
+                {numberToWords(formData.amount)}
+              </div>
+            )}
           </div>
 
           <div className="form-group">
