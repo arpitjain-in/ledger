@@ -9,10 +9,12 @@ import Settings from "@/features/settings/components/Settings";
 import Vendor from "@/features/vendors/components/Vendor";
 import Charts from "@/pages/Charts";
 import ProtectedRoute from "@/features/auth/components/ProtectedRoute";
+import InactivityHandler from "@/shared/components/InactivityHandler";
 
 const App: React.FC = () => {
   return (
     <Router>
+      <InactivityHandler />
       <Routes>
         <Route path="/login" element={<EmailOtpLogin />} />
         <Route
