@@ -48,7 +48,6 @@ const ExpenseTable: React.FC<ExpenseTableProps> = ({
             <th>Date</th>
             <th>Amount</th>
             <th>Paid To</th>
-            <th>Type</th>
             <th>Category</th>
             <th>Purpose</th>
             <th>Payment Mode</th>
@@ -67,7 +66,6 @@ const ExpenseTable: React.FC<ExpenseTableProps> = ({
                 {formatAmount(expense.amount)}
               </td>
               <td data-label="Paid To">{expense.paid_to}</td>
-              <td data-label="Type">{expense.type}</td>
               <td data-label="Category">{expense.category}</td>
               <td data-label="Purpose">{expense.purpose}</td>
               <td data-label="Payment Mode">{expense.payment_mode}</td>
