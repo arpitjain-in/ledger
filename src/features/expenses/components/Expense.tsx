@@ -8,7 +8,11 @@ import ConfirmDialog from "@/shared/components/ConfirmDialog";
 import ExpenseFilters from "./ExpenseFilters";
 import ExpenseStats from "./ExpenseStats";
 import ExpenseTable from "./ExpenseTable";
-import { Expense, Contributor, ContributorOption } from "@/shared/types/expense";
+import {
+  Expense,
+  Contributor,
+  ContributorOption,
+} from "@/shared/types/expense";
 import { exportExpensesToPDF } from "../utils/pdfExport";
 import "@/shared/styles/PageStyles.css";
 import "./Expense.css";
@@ -22,9 +26,9 @@ const ExpensePage: React.FC = () => {
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [contributors, setContributors] = useState<Contributor[]>([]);
-  const [selectedContributorId, setSelectedContributorId] = useState<number | null>(
-    initialContributorId || null
-  );
+  const [selectedContributorId, setSelectedContributorId] = useState<
+    number | null
+  >(initialContributorId || null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -45,26 +49,31 @@ const ExpensePage: React.FC = () => {
     totalAmount: 0,
     cashExpenses: 0,
     bankExpenses: 0,
-    currentMonthTotal: 0
+    currentMonthTotal: 0,
   });
   const observer = useRef<IntersectionObserver | undefined>(undefined);
-  const lastExpenseElementRef = useCallback((node: HTMLElement | null) => {
-    if (loading) return;
-    if (observer.current) observer.current.disconnect();
-    observer.current = new IntersectionObserver(entries => {
-      if (entries[0].isIntersecting && hasMore) {
-        setPage(prevPage => prevPage + 1);
-      }
-    });
-    if (node) observer.current.observe(node);
-  }, [loading, hasMore]);
+  const lastExpenseElementRef = useCallback(
+    (node: HTMLElement | null) => {
+      if (loading) return;
+      if (observer.current) observer.current.disconnect();
+      observer.current = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && hasMore) {
+          setPage((prevPage) => prevPage + 1);
+        }
+      });
+      if (node) observer.current.observe(node);
+    },
+    [loading, hasMore]
+  );
 
   // Filter expenses based on search query and payment mode
   const filteredExpenses = expenses.filter((expense) => {
     const matchesSearch =
-      expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false;
+      expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ??
+      false;
     const matchespayment_mode =
-      payment_modeFilter === "all" || expense.payment_mode === payment_modeFilter;
+      payment_modeFilter === "all" ||
+      expense.payment_mode === payment_modeFilter;
     return matchesSearch && matchespayment_mode;
   });
 
@@ -117,7 +126,9 @@ const ExpensePage: React.FC = () => {
       if (data) setContributors(data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "An error occurred loading contributors"
+        err instanceof Error
+          ? err.message
+          : "An error occurred loading contributors"
       );
     }
   };
@@ -137,23 +148,32 @@ const ExpensePage: React.FC = () => {
       if (error) throw error;
       if (data) {
         const now = new Date();
-        const currentMonthExpenses = data.filter(e => {
+        const currentMonthExpenses = data.filter((e) => {
           const expenseDate = new Date(e.date);
-          return expenseDate.getMonth() === now.getMonth() &&
-                 expenseDate.getFullYear() === now.getFullYear();
+          return (
+            expenseDate.getMonth() === now.getMonth() &&
+            expenseDate.getFullYear() === now.getFullYear()
+          );
         });
 
         setStats({
           totalAmount: data.reduce((sum, expense) => sum + expense.amount, 0),
-          cashExpenses: data.filter(e => e.payment_mode === "Cash")
+          cashExpenses: data
+            .filter((e) => e.payment_mode === "Cash")
             .reduce((sum, expense) => sum + expense.amount, 0),
-          bankExpenses: data.filter(e => e.payment_mode === "Bank")
+          bankExpenses: data
+            .filter((e) => e.payment_mode === "Bank")
             .reduce((sum, expense) => sum + expense.amount, 0),
-          currentMonthTotal: currentMonthExpenses.reduce((sum, expense) => sum + expense.amount, 0)
+          currentMonthTotal: currentMonthExpenses.reduce(
+            (sum, expense) => sum + expense.amount,
+            0
+          ),
         });
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred loading stats");
+      setError(
+        err instanceof Error ? err.message : "An error occurred loading stats"
+      );
     }
   };
 
@@ -162,30 +182,29 @@ const ExpensePage: React.FC = () => {
       setLoading(true);
       let query = supabase
         .from("ExpenseTable")
-        .select(`
-          *,
-          contributors:ContributorTable!paid_by_id(id, name)
-        `)
+        .select(`*, contributors:ContributorTable!paid_by_id(id, name)`)
         .order("date", { ascending: false })
-        .range(page * PAGINATION.PAGE_SIZE, (page + 1) * PAGINATION.PAGE_SIZE - 1);
+        .range(
+          page * PAGINATION.PAGE_SIZE,
+          (page + 1) * PAGINATION.PAGE_SIZE - 1
+        );
 
       if (selectedContributorId) {
         query = query.eq("paid_by_id", selectedContributorId);
       }
+      if (searchQuery.trim()) {
+        query = query.ilike("paid_to", `%${searchQuery.trim()}%`);
+      }
+      if (payment_modeFilter !== "all") {
+        query = query.eq("payment_mode", payment_modeFilter);
+      }
 
       const { data, error } = await query;
-
       if (error) throw error;
       if (data) {
-        const filteredData = data.filter((expense) => {
-          const matchesSearch =
-            expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false;
-          const matchespayment_mode =
-            payment_modeFilter === "all" || expense.payment_mode === payment_modeFilter;
-          return matchesSearch && matchespayment_mode;
-        });
-
-        setExpenses(prev => page === 0 ? filteredData : [...prev, ...filteredData]);
+        setExpenses((prev) =>
+          page === 0 ? data : [...prev, ...data]
+        );
         setHasMore(data.length === PAGINATION.PAGE_SIZE);
       }
     } catch (err) {
@@ -230,10 +249,12 @@ const ExpensePage: React.FC = () => {
       setLoading(true);
       let query = supabase
         .from("ExpenseTable")
-        .select(`
+        .select(
+          `
           *,
           contributors:ContributorTable!paid_by_id(id, name)
-        `)
+        `
+        )
         .order("date", { ascending: false });
 
       if (selectedContributorId) {
@@ -246,28 +267,43 @@ const ExpensePage: React.FC = () => {
       if (data) {
         const filteredData = data.filter((expense) => {
           const matchesSearch =
-            expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ?? false;
+            expense.paid_to
+              ?.toLowerCase()
+              .includes(searchQuery.toLowerCase()) ?? false;
           const matchespayment_mode =
-            payment_modeFilter === "all" || expense.payment_mode === payment_modeFilter;
+            payment_modeFilter === "all" ||
+            expense.payment_mode === payment_modeFilter;
           return matchesSearch && matchespayment_mode;
         });
 
         const filteredTotals = {
-          totalAmount: filteredData.reduce((sum, expense) => sum + expense.amount, 0),
+          totalAmount: filteredData.reduce(
+            (sum, expense) => sum + expense.amount,
+            0
+          ),
           cashExpenses: filteredData
-            .filter(e => e.payment_mode === "Cash")
+            .filter((e) => e.payment_mode === "Cash")
             .reduce((sum, expense) => sum + expense.amount, 0),
           bankExpenses: filteredData
-            .filter(e => e.payment_mode === "Bank")
+            .filter((e) => e.payment_mode === "Bank")
             .reduce((sum, expense) => sum + expense.amount, 0),
         };
 
-        await exportExpensesToPDF(filteredData, filteredTotals, undefined, user);
-        setSuccessMessage('Expenses exported to PDF successfully');
+        await exportExpensesToPDF(
+          filteredData,
+          filteredTotals,
+          undefined,
+          user
+        );
+        setSuccessMessage("Expenses exported to PDF successfully");
         setTimeout(() => setSuccessMessage(null), 3000);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "An error occurred while exporting expenses to PDF");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "An error occurred while exporting expenses to PDF"
+      );
     } finally {
       setLoading(false);
     }
@@ -289,7 +325,10 @@ const ExpensePage: React.FC = () => {
             <button onClick={handleExportPDF} className="export-button">
               Export PDF
             </button>
-            <button onClick={() => navigate("/dashboard")} className="back-button">
+            <button
+              onClick={() => navigate("/dashboard")}
+              className="back-button"
+            >
               Back to Dashboard
             </button>
           </div>
@@ -334,7 +373,7 @@ const ExpensePage: React.FC = () => {
             expense={editingExpense || undefined}
           />
         )}
-        
+
         {successMessage && (
           <div className="success-message">{successMessage}</div>
         )}
