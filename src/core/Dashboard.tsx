@@ -3,7 +3,6 @@ import { supabase } from "./supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import "./Dashboard.css";
-import { title } from "process";
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
