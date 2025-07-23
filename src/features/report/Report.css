@@ -1,13 +1,13 @@
-
 .report-container.dark-theme {
-  max-width: 600px;
-  margin: 48px auto;
+  /* max-width: 600px; */
+  /* margin: 48px auto; */
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
   border-radius: 16px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.18);
-  padding: 40px 32px 32px 32px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+  /* padding: 40px 32px 32px 32px; */
   color: #f3f4f6;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
 }
 
 .report-title {
@@ -22,6 +22,8 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  margin: 16px 0;
+  padding: 16px;
 }
 .form-row {
   display: flex;
@@ -60,7 +62,7 @@
   font-weight: 600;
   cursor: pointer;
   margin-top: 18px;
-  box-shadow: 0 2px 8px rgba(59,130,246,0.08);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.08);
   transition: background 0.2s, color 0.2s;
 }
 .generate-btn:hover {
@@ -93,7 +95,7 @@
   margin-top: 36px;
   background: rgba(30, 41, 59, 0.7);
   border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   padding: 24px 16px 16px 16px;
 }
 .results-title {

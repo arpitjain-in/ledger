@@ -1,240 +1,355 @@
+
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/core/supabaseClient";
-import { Expense } from "@/shared/types/expense";
-import Select from "react-select";
 import { useReportDropdownOptions } from "./useReportDropdownOptions";
-import { exportExpensesToPDF } from "@/features/expenses/utils/pdfExport";
-import "./Report.css";
+import Select from "react-select";
+import { exportExpensesToPDF } from "../expenses/utils/pdfExport";
+import { supabase } from "@/core/supabaseClient";
 
 const selectStyles = {
-  control: (base: any, state: any) => ({
-    ...base,
-    background: "rgba(30, 41, 59, 0.7)",
-    borderColor: state.isFocused ? "#60a5fa" : "rgba(148, 163, 184, 0.2)",
-    borderRadius: "8px",
-    color: "#f8fafc",
-    boxShadow: state.isFocused ? "0 0 0 2px rgba(96, 165, 250, 0.2)" : "none",
-    '&:hover': { borderColor: "#60a5fa" },
-    minHeight: 38,
-    minWidth: 300,
+  control: (provided: any) => ({
+    ...provided,
+    minHeight: "40px",
+    fontSize: "15px",
+    backgroundColor: "#f8fafc", // app light bg
+    borderColor: "#d1d5db",
+    boxShadow: "none",
+    borderRadius: 8,
+    color: "#0f172a",
+    ':hover': { borderColor: "#6366f1" },
   }),
-  menu: (base: any) => ({
-    ...base,
-    background: "#1e293b",
-    border: "1px solid rgba(148, 163, 184, 0.2)",
-    borderRadius: "8px",
-    color: "#f8fafc",
+  menu: (provided: any) => ({
+    ...provided,
+    fontSize: "15px",
+    borderRadius: 8,
+    backgroundColor: "#f8fafc",
+    color: "#0f172a",
   }),
-  option: (base: any, state: any) => ({
-    ...base,
-    background: state.isSelected
-      ? "#3b82f6"
+  option: (provided: any, state: any) => ({
+    ...provided,
+    backgroundColor: state.isSelected
+      ? "#6366f1"
       : state.isFocused
-      ? "rgba(59, 130, 246, 0.1)"
-      : "transparent",
-    color: state.isSelected ? "white" : "#f8fafc",
-    borderRadius: "4px",
-    '&:hover': { background: "#3b82f6", color: "#fff" },
+      ? "#e0e7ff"
+      : "#f8fafc",
+    color: state.isSelected ? "#fff" : "#0f172a",
+    fontWeight: state.isSelected ? 600 : 400,
+    cursor: "pointer",
   }),
-  singleValue: (base: any) => ({ ...base, color: "#f8fafc" }),
-  input: (base: any) => ({ ...base, color: "#f8fafc" }),
-  placeholder: (base: any) => ({ ...base, color: "#94a3b8" }),
+  singleValue: (provided: any) => ({
+    ...provided,
+    color: "#0f172a",
+  }),
 };
 
-const Report: React.FC = () => {
+const Report = () => {
   const navigate = useNavigate();
+  const { contributors, vendors, categories, paymentModes } = useReportDropdownOptions();
   const [form, setForm] = useState({
-    contributor: "all" as number | "all",
+    contributor: "all",
     paidTo: "all",
     dateFrom: "",
     dateTo: "",
     category: "all",
-    paymentMode: "all"
+    paymentMode: "all",
   });
-  const { contributors, vendors, categories, paymentModes } = useReportDropdownOptions();
-  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [expenses, setExpenses] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState("");
 
-  // Date input handler for DD/MM/YYYY
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    // Mask for DD/MM/YYYY
-    let v = value.replace(/[^0-9/]/g, "");
-    if (v.length === 2 || v.length === 5) {
-      if (!v.endsWith("/")) v += "/";
-    }
-    if (v.length > 10) v = v.slice(0, 10);
-    setForm({ ...form, [name]: v });
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
   };
-  const handleSelectChange = (name: string, value: any) => {
-    setForm((prev) => ({ ...prev, [name]: value }));
+
+  const handleSelectChange = (name: string, value: string) => {
+    setForm({ ...form, [name]: value });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError(null);
-    // Convert DD/MM/YYYY to YYYY-MM-DD for Supabase
-    const formatDate = (d: string) => {
-      if (!/^\d{2}\/\d{2}\/\d{4}$/.test(d)) return "";
-      const [day, month, year] = d.split("/");
-      return `${year}-${month}-${day}`;
-    };
-    let query = supabase.from("ExpenseTable").select(`*, contributors:ContributorTable!paid_by_id(id, name)`);
-    if (form.contributor && form.contributor !== "all") {
-      query = query.eq("paid_by_id", form.contributor);
-    }
-    if (form.paidTo && form.paidTo !== "all") {
-      query = query.eq("paid_to", form.paidTo);
-    }
-    if (form.dateFrom && /^\d{2}\/\d{2}\/\d{4}$/.test(form.dateFrom)) {
-      query = query.gte("date", formatDate(form.dateFrom));
-    }
-    if (form.dateTo && /^\d{2}\/\d{2}\/\d{4}$/.test(form.dateTo)) {
-      query = query.lte("date", formatDate(form.dateTo));
-    }
-    if (form.category && form.category !== "all") {
-      query = query.eq("category", form.category);
-    }
-    if (form.paymentMode && form.paymentMode !== "all") {
-      query = query.eq("payment_mode", form.paymentMode);
-    }
-    query = query.order("date", { ascending: false });
-    const { data, error } = await query;
-    if (error) {
-      setError(error.message);
-      setExpenses([]);
+    setError("");
+    try {
+      // Build Supabase query with filters
+      let query = supabase
+        .from("ExpenseTable")
+        .select(`*, contributor:ContributorTable(id, name)`); // use correct relation name
+
+      // Use the correct column name for contributor filter (try 'paid_by_id')
+      if (form.contributor !== "all") {
+        query = query.eq("paid_by_id", form.contributor);
+      }
+      if (form.paidTo !== "all") {
+        query = query.eq("paid_to", form.paidTo);
+      }
+      if (form.category !== "all") {
+        query = query.eq("category", form.category);
+      }
+      if (form.paymentMode !== "all") {
+        query = query.eq("payment_mode", form.paymentMode);
+      }
+      if (form.dateFrom) {
+        query = query.gte("date", form.dateFrom.split("/").reverse().join("-"));
+      }
+      if (form.dateTo) {
+        query = query.lte("date", form.dateTo.split("/").reverse().join("-"));
+      }
+
+      const { data, error } = await query.order("date", { ascending: false });
+      if (error) throw error;
+      const expenses = data || [];
+
+      // Calculate totals for the PDF
+      const filteredTotals = {
+        totalAmount: expenses.reduce((sum: number, e: any) => sum + (e.amount || 0), 0),
+        cashExpenses: expenses.filter((e: any) => e.payment_mode === "Cash").reduce((sum: number, e: any) => sum + (e.amount || 0), 0),
+        bankExpenses: expenses.filter((e: any) => e.payment_mode !== "Cash").reduce((sum: number, e: any) => sum + (e.amount || 0), 0),
+      };
+      // Map contributor for PDF export to match expected structure
+      const mappedExpenses = expenses.map((exp: any) => ({
+        ...exp,
+        contributors: exp.contributor || null,
+      }));
+      await exportExpensesToPDF(mappedExpenses, filteredTotals);
+      setExpenses(expenses);
+    } catch (err: any) {
+      setError("Failed to generate PDF");
+    } finally {
       setLoading(false);
-      return;
     }
-    setExpenses(data || []);
-    // Calculate totals for PDF
-    const totalAmount = (data || []).reduce((sum, exp) => sum + (exp.amount || 0), 0);
-    const cashExpenses = (data || []).filter(e => e.payment_mode === 'Cash').reduce((sum, exp) => sum + (exp.amount || 0), 0);
-    const bankExpenses = (data || []).filter(e => e.payment_mode === 'Bank').reduce((sum, exp) => sum + (exp.amount || 0), 0);
-    await exportExpensesToPDF(
-      data || [],
-      { totalAmount, cashExpenses, bankExpenses },
-      undefined,
-      undefined
-    );
-    setLoading(false);
   };
 
   return (
-    <div className="report-container dark-theme">
-      <button className="back-btn" onClick={() => navigate(-1)}>
-        ← Back
-      </button>
-      <h2 className="report-title">Generate Report</h2>
-      <form className="report-form" onSubmit={handleSubmit}>
-        <div className="form-row">
-          <label>Contributor:</label>
+    <div className="report-page" style={{ maxWidth: 480, margin: "0 auto", padding: 24 }}>
+      <div className="page-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
+        <h1 style={{ fontSize: 24, color: "#6366f1", fontWeight: 700, margin: 0 }}>Report</h1>
+        <button
+          onClick={() => navigate(-1)}
+          className="back-button"
+          style={{
+            background: "#f1f5f9",
+            color: "#6366f1",
+            border: "none",
+            borderRadius: 8,
+            padding: "8px 18px",
+            fontWeight: 600,
+            fontSize: 15,
+            cursor: "pointer",
+            boxShadow: "0 1px 4px 0 #e0e7ef",
+            transition: "background 0.2s",
+          }}
+        >
+          Back
+        </button>
+      </div>
+      <form
+        className="report-form"
+        onSubmit={handleSubmit}
+        style={{
+          background: "#fff",
+          borderRadius: 16,
+          boxShadow: "0 2px 8px 0 #e0e7ef",
+          padding: 24,
+          marginBottom: 32,
+        }}
+      >
+        <div className="form-row" style={{ marginBottom: 18 }}>
+          <label style={{ color: "#6366f1", fontWeight: 600, marginBottom: 6, display: "block" }}>Contributor:</label>
           <Select
             name="contributor"
-            value={form.contributor === "all" ? { value: "all", label: "All" } : contributors.find(c => c.id === form.contributor) ? { value: form.contributor, label: contributors.find(c => c.id === form.contributor)?.name } : null}
-            onChange={option => handleSelectChange("contributor", option ? option.value : "all")}
-            options={[{ value: "all", label: "All" }, ...contributors.map(c => ({ value: c.id, label: c.name }))]}
+            value={
+              form.contributor === "all"
+                ? { value: "all", label: "All" }
+                : contributors.find((c: any) => c.id === form.contributor)
+                ? {
+                    value: form.contributor,
+                    label: contributors.find((c: any) => c.id === form.contributor)?.name,
+                  }
+                : null
+            }
+            onChange={(option: any) =>
+              handleSelectChange("contributor", option ? option.value : "all")
+            }
+            options={[
+              { value: "all", label: "All" },
+              ...contributors.map((c: any) => ({ value: c.id, label: c.name })),
+            ]}
             isClearable={false}
             placeholder="Select Contributor"
             styles={selectStyles}
             classNamePrefix="react-select"
           />
         </div>
-        <div className="form-row">
-          <label>Paid To:</label>
+        <div className="form-row" style={{ marginBottom: 18 }}>
+          <label style={{ color: "#6366f1", fontWeight: 600, marginBottom: 6, display: "block" }}>Paid To:</label>
           <Select
             name="paidTo"
-            value={form.paidTo === "all" ? { value: "all", label: "All" } : vendors.find(v => v.name === form.paidTo) ? { value: form.paidTo, label: form.paidTo } : null}
-            onChange={option => handleSelectChange("paidTo", option ? option.value : "all")}
-            options={[{ value: "all", label: "All" }, ...vendors.map(v => ({ value: v.name, label: v.name }))]}
+            value={
+              form.paidTo === "all"
+                ? { value: "all", label: "All" }
+                : vendors.find((v: any) => v.name === form.paidTo)
+                ? { value: form.paidTo, label: form.paidTo }
+                : null
+            }
+            onChange={(option: any) =>
+              handleSelectChange("paidTo", option ? option.value : "all")
+            }
+            options={[
+              { value: "all", label: "All" },
+              ...vendors.map((v: any) => ({ value: v.name, label: v.name })),
+            ]}
             isClearable={false}
             placeholder="Select Paid To"
             styles={selectStyles}
             classNamePrefix="react-select"
           />
         </div>
-        <div className="form-row">
-          <label>Date Range:</label>
-          <input
-            type="text"
-            name="dateFrom"
-            value={form.dateFrom}
-            onChange={handleChange}
-            className="date-input"
-            placeholder="DD/MM/YYYY"
-            pattern="\d{2}/\d{2}/\d{4}"
-            maxLength={10}
-            autoComplete="off"
-          />
-          <span style={{ color: '#94a3b8', margin: '0 8px' }}>to</span>
-          <input
-            type="text"
-            name="dateTo"
-            value={form.dateTo}
-            onChange={handleChange}
-            className="date-input"
-            placeholder="DD/MM/YYYY"
-            pattern="\d{2}/\d{2}/\d{4}"
-            maxLength={10}
-            autoComplete="off"
-          />
+        <div className="form-row" style={{ marginBottom: 18 }}>
+          <label style={{ color: "#6366f1", fontWeight: 600, marginBottom: 6, display: "block" }}>Date Range:</label>
+          <div style={{ display: "flex", gap: 8, width: "100%" }}>
+            <input
+              type="text"
+              name="dateFrom"
+              value={form.dateFrom}
+              onChange={handleChange}
+              className="date-input"
+              placeholder="DD/MM/YYYY"
+              pattern="\d{2}/\d{2}/\d{4}"
+              maxLength={10}
+              autoComplete="off"
+              style={{
+                flex: 1,
+                minWidth: 0,
+                maxWidth: "120px",
+                boxSizing: "border-box",
+                background: "#f8fafc",
+                border: "1px solid #d1d5db",
+                borderRadius: 8,
+                padding: "8px 12px",
+                fontSize: 15,
+                color: "#0f172a",
+              }}
+            />
+            <span style={{ color: "#94a3b8", alignSelf: "center", minWidth: 18 }}>to</span>
+            <input
+              type="text"
+              name="dateTo"
+              value={form.dateTo}
+              onChange={handleChange}
+              className="date-input"
+              placeholder="DD/MM/YYYY"
+              pattern="\d{2}/\d{2}/\d{4}"
+              maxLength={10}
+              autoComplete="off"
+              style={{
+                flex: 1,
+                minWidth: 0,
+                maxWidth: "120px",
+                boxSizing: "border-box",
+                background: "#f8fafc",
+                border: "1px solid #d1d5db",
+                borderRadius: 8,
+                padding: "8px 12px",
+                fontSize: 15,
+                color: "#0f172a",
+              }}
+            />
+          </div>
         </div>
-        <div className="form-row">
-          <label>Category:</label>
+        <div className="form-row" style={{ marginBottom: 18 }}>
+          <label style={{ color: "#6366f1", fontWeight: 600, marginBottom: 6, display: "block" }}>Category:</label>
           <Select
             name="category"
-            value={form.category === "all" ? { value: "all", label: "All" } : categories.find(cat => cat.name === form.category) ? { value: form.category, label: form.category } : null}
-            onChange={option => handleSelectChange("category", option ? option.value : "all")}
-            options={[{ value: "all", label: "All" }, ...categories.map(cat => ({ value: cat.name, label: cat.name }))]}
+            value={
+              form.category === "all"
+                ? { value: "all", label: "All" }
+                : categories.find((cat: any) => cat.name === form.category)
+                ? { value: form.category, label: form.category }
+                : null
+            }
+            onChange={(option: any) =>
+              handleSelectChange("category", option ? option.value : "all")
+            }
+            options={[
+              { value: "all", label: "All" },
+              ...categories.map((cat: any) => ({ value: cat.name, label: cat.name })),
+            ]}
             isClearable={false}
             placeholder="Select Category"
             styles={selectStyles}
             classNamePrefix="react-select"
           />
         </div>
-        <div className="form-row">
-          <label>Payment Mode:</label>
+        <div className="form-row" style={{ marginBottom: 24 }}>
+          <label style={{ color: "#6366f1", fontWeight: 600, marginBottom: 6, display: "block" }}>Payment Mode:</label>
           <Select
             name="paymentMode"
-            value={form.paymentMode === "all" ? { value: "all", label: "All" } : paymentModes.includes(form.paymentMode) ? { value: form.paymentMode, label: form.paymentMode } : null}
-            onChange={option => handleSelectChange("paymentMode", option ? option.value : "all")}
-            options={[{ value: "all", label: "All" }, ...paymentModes.map(mode => ({ value: mode, label: mode }))]}
+            value={
+              form.paymentMode === "all"
+                ? { value: "all", label: "All" }
+                : paymentModes.includes(form.paymentMode)
+                ? { value: form.paymentMode, label: form.paymentMode }
+                : null
+            }
+            onChange={(option: any) =>
+              handleSelectChange("paymentMode", option ? option.value : "all")
+            }
+            options={[
+              { value: "all", label: "All" },
+              ...paymentModes.map((mode: any) => ({ value: mode, label: mode })),
+            ]}
             isClearable={false}
             placeholder="Select Payment Mode"
             styles={selectStyles}
             classNamePrefix="react-select"
           />
         </div>
-        <button type="submit" className="generate-btn">Generate PDF</button>
+        <button
+          type="submit"
+          className="generate-btn"
+          style={{
+            background: "#6366f1",
+            color: "#fff",
+            border: "none",
+            borderRadius: 8,
+            padding: "12px 0",
+            width: "100%",
+            fontWeight: 700,
+            fontSize: 16,
+            boxShadow: "0 1px 4px 0 #e0e7ef",
+            cursor: "pointer",
+            transition: "background 0.2s",
+          }}
+        >
+          Generate PDF
+        </button>
       </form>
-      {loading && <p className="status-message">Loading...</p>}
-      {error && <p className="status-message error">{error}</p>}
+
+      {loading && <p className="status-message" style={{ color: "#6366f1", fontWeight: 500 }}>Loading...</p>}
+      {error && <p className="status-message error" style={{ color: "#dc2626", fontWeight: 500 }}>{error}</p>}
       {expenses.length > 0 && (
-        <div className="results-table-container">
-          <h3 className="results-title">Results</h3>
-          <table className="results-table">
+        <div className="results-table-container" style={{ background: "#fff", borderRadius: 16, boxShadow: "0 2px 8px 0 #e0e7ef", padding: 24 }}>
+          <h3 className="results-title" style={{ color: "#6366f1", fontWeight: 700, marginBottom: 18 }}>Results</h3>
+          <table className="results-table" style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0 }}>
             <thead>
-              <tr>
-                <th>Date</th>
-                <th>Contributor</th>
-                <th>Paid To</th>
-                <th>Category</th>
-                <th>Amount</th>
-                <th>Payment Mode</th>
+              <tr style={{ background: "#f1f5f9" }}>
+                <th style={{ color: "#64748b", fontWeight: 700, padding: "10px 8px", textAlign: "left" }}>Date</th>
+                <th style={{ color: "#64748b", fontWeight: 700, padding: "10px 8px", textAlign: "left" }}>Contributor</th>
+                <th style={{ color: "#64748b", fontWeight: 700, padding: "10px 8px", textAlign: "left" }}>Paid To</th>
+                <th style={{ color: "#64748b", fontWeight: 700, padding: "10px 8px", textAlign: "left" }}>Category</th>
+                <th style={{ color: "#64748b", fontWeight: 700, padding: "10px 8px", textAlign: "left" }}>Amount</th>
+                <th style={{ color: "#64748b", fontWeight: 700, padding: "10px 8px", textAlign: "left" }}>Payment Mode</th>
               </tr>
             </thead>
             <tbody>
-              {expenses.map(exp => (
-                <tr key={exp.id}>
-                  <td>{exp.date}</td>
-                  <td>{exp.contributors?.name || exp.paid_by_id}</td>
-                  <td>{exp.paid_to}</td>
-                  <td>{exp.category}</td>
-                  <td>{exp.amount}</td>
-                  <td>{exp.payment_mode}</td>
+              {expenses.map((exp) => (
+                <tr key={exp.id} style={{ borderBottom: "1px solid #e5e7eb" }}>
+          <td style={{ padding: "10px 8px", color: "#0f172a" }}>{exp.date}</td>
+          <td style={{ padding: "10px 8px", color: "#0f172a" }}>{exp.contributor?.name || exp.contributor_id || exp.paid_by_id || "-"}</td>
+          <td style={{ padding: "10px 8px", color: "#0f172a" }}>{exp.paid_to}</td>
+          <td style={{ padding: "10px 8px", color: "#0f172a" }}>{exp.category}</td>
+          <td style={{ padding: "10px 8px", color: "#0f172a" }}>{exp.amount}</td>
+          <td style={{ padding: "10px 8px", color: "#0f172a" }}>{exp.payment_mode}</td>
                 </tr>
               ))}
             </tbody>
