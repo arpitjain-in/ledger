@@ -10,6 +10,7 @@ import Vendor from "@/features/vendors/components/Vendor";
 import Charts from "@/pages/Charts";
 import ProtectedRoute from "@/features/auth/components/ProtectedRoute";
 import InactivityHandler from "@/shared/components/InactivityHandler";
+import Report from "@/features/report/Report";
 
 const App: React.FC = () => {
   return (
@@ -78,6 +79,14 @@ const App: React.FC = () => {
           element={
             <ProtectedRoute>
               <Vendor />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/report"
+          element={
+            <ProtectedRoute>
+              <Report />
             </ProtectedRoute>
           }
         />

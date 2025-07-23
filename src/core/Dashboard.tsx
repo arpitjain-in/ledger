@@ -3,12 +3,11 @@ import { supabase } from "./supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import "./Dashboard.css";
+import { title } from "process";
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-
-  
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -22,7 +21,8 @@ const Dashboard: React.FC = () => {
     { title: "Land", path: "/land", icon: "🏗️" },
     { title: "Inventory", path: "/inventory", icon: "📦" },
     { title: "Vendor Management", path: "/vendor", icon: "🏢" },
-    { title: "Settings", path: "/settings", icon: "⚙️" }
+    { title: "Settings", path: "/settings", icon: "⚙️" },
+    { title: "Report", path: "/report", icon: "📄" },
   ];
 
   return (
@@ -32,11 +32,13 @@ const Dashboard: React.FC = () => {
           <h1>Dashboard</h1>
           {user && <p className="welcome-message">Welcome, {user.email}</p>}
         </div>
-        <button onClick={handleLogout} className="logout-button">Logout</button>
+        <button onClick={handleLogout} className="logout-button">
+          Logout
+        </button>
       </div>
       <div className="nav-list">
         {navigationItems.map((item) => (
-          <div 
+          <div
             key={item.path}
             className="nav-item"
             onClick={() => navigate(item.path)}
@@ -47,6 +49,14 @@ const Dashboard: React.FC = () => {
           </div>
         ))}
       </div>
+      {/* <div style={{ marginTop: 32, textAlign: "center" }}>
+        <button
+          className="create-report-btn"
+          onClick={() => navigate("/report")}
+        >
+          📄 Create Report
+        </button>
+      </div> */}
     </div>
   );
 };

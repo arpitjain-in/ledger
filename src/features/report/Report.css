@@ -1,0 +1,149 @@
+
+.report-container.dark-theme {
+  max-width: 600px;
+  margin: 48px auto;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  padding: 40px 32px 32px 32px;
+  color: #f3f4f6;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.report-title {
+  margin-bottom: 28px;
+  text-align: center;
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: #60a5fa;
+}
+
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.form-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 0;
+}
+.form-row label {
+  min-width: 120px;
+  font-weight: 500;
+  color: #cbd5e1;
+}
+.report-form input,
+.date-input {
+  background: rgba(30, 41, 59, 0.7);
+  color: #f3f4f6;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 1rem;
+  outline: none;
+  transition: border 0.2s;
+}
+.report-form input:focus,
+.date-input:focus {
+  border: 1.5px solid #60a5fa;
+}
+.generate-btn {
+  width: 100%;
+  padding: 12px 0;
+  background: linear-gradient(90deg, #3b82f6 0%, #6366f1 100%);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 18px;
+  box-shadow: 0 2px 8px rgba(59,130,246,0.08);
+  transition: background 0.2s, color 0.2s;
+}
+.generate-btn:hover {
+  background: linear-gradient(90deg, #2563eb 0%, #4f46e5 100%);
+}
+.back-btn {
+  background: none;
+  border: none;
+  color: #60a5fa;
+  font-size: 1rem;
+  cursor: pointer;
+  margin-bottom: 18px;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+.back-btn:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+.status-message {
+  text-align: center;
+  margin-top: 18px;
+  color: #fbbf24;
+  font-weight: 500;
+}
+.status-message.error {
+  color: #f87171;
+}
+.results-table-container {
+  margin-top: 36px;
+  background: rgba(30, 41, 59, 0.7);
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.10);
+  padding: 24px 16px 16px 16px;
+}
+.results-title {
+  color: #60a5fa;
+  font-size: 1.2rem;
+  margin-bottom: 16px;
+  text-align: left;
+}
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: transparent;
+}
+.results-table th,
+.results-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #334155;
+  color: #f3f4f6;
+  text-align: left;
+}
+.results-table th {
+  color: #60a5fa;
+  font-weight: 600;
+  background: rgba(30, 41, 59, 0.8);
+}
+.results-table tr:last-child td {
+  border-bottom: none;
+}
+.react-select__control {
+  background: rgba(30, 41, 59, 0.7) !important;
+  border-color: #334155 !important;
+  color: #f3f4f6 !important;
+  border-radius: 6px !important;
+}
+.react-select__single-value {
+  color: #f3f4f6 !important;
+}
+.react-select__menu {
+  background: #1e293b !important;
+  color: #f3f4f6 !important;
+}
+.react-select__option {
+  background: transparent !important;
+  color: #f3f4f6 !important;
+}
+.react-select__option--is-focused {
+  background: #334155 !important;
+  color: #fff !important;
+}
+.react-select__option--is-selected {
+  background: #3b82f6 !important;
+  color: #fff !important;
+}
