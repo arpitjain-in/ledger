@@ -45,7 +45,7 @@ const PlotAllocation: React.FC<PlotAllocationProps> = ({ customers, plots, onAll
             >
               <option value="">Select Customer</option>
               {customers.map(c => (
-                <option key={c.id} value={c.id}>{c.fullname}</option>
+                <option key={c.customerid} value={c.customerid}>{c.fullname}</option>
               ))}
             </select>
           </div>

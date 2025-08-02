@@ -37,7 +37,7 @@ const Inventory: React.FC = () => {
     setPlots((prev) =>
       prev.map((plot) =>
         plotIds.includes(plot.id)
-          ? { ...plot, allocatedTo: customers.find((c) => c.id === customerId)?.fullname }
+          ? { ...plot, allocatedTo: customers.find((c) => c.customerid === customerId)?.fullname }
           : plot
       )
     );
@@ -91,7 +91,9 @@ const Inventory: React.FC = () => {
           <div className="tab-content">
             <div className={activeTab === 'customer' ? 'active' : ''}>
               {activeTab === 'customer' && (
-                <CreateCustomerForm onCustomerCreated={handleCustomerCreated} />
+                <>
+                  <CreateCustomerForm onCustomerCreated={handleCustomerCreated} />
+                </>
               )}
             </div>
             <div className={activeTab === 'plots' ? 'active' : ''}>

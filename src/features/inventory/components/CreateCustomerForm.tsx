@@ -4,13 +4,12 @@ import dayjs from "dayjs";
 
 interface CustomerFormProps {
   onCustomerCreated: (customer: Customer) => void;
-
-  id: string;
-  fullname: string;
-  phone: string;
-  email: string;
-  address: string;
-  aadhar: string;
+  customerid?: string;
+  fullname?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  aadhar?: string;
   plot_allocation?: PlotAllocationWithPlot | null;
   payments?: Payment[];
 }
@@ -50,20 +49,18 @@ export interface Customer {
   payments?: Payment[];
 }
 
-const CreateCustomerForm: React.FC<CustomerFormProps> = ({
-  onCustomerCreated,
-}) => {
-  const [form, setForm] = useState({
-    fullname: "",
-    phone: "",
-    email: "",
-    address: "",
-    aadhar: "",
-  });
+const CreateCustomerForm: React.FC<CustomerFormProps> = () => {
+  // const [form, setForm] = useState({
+  //   fullname: "",
+  //   phone: "",
+  //   email: "",
+  //   address: "",
+  //   aadhar: "",
+  // });
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [showForm] = useState(false);
+  // const [setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchCustomers();
@@ -71,7 +68,7 @@ const CreateCustomerForm: React.FC<CustomerFormProps> = ({
 
   const fetchCustomers = async () => {
     setLoading(true);
-    setError(null);
+    // setError(null);
     try {
       // Fetch customers with plot allocation (joined with plot)
       const { data: customersData, error: customersError } = await supabase
@@ -122,7 +119,7 @@ const CreateCustomerForm: React.FC<CustomerFormProps> = ({
       );
       setCustomers(customers);
     } catch (err: any) {
-      setError("Failed to fetch customers");
+      // setError("Failed to fetch customers");
     } finally {
       setLoading(false);
     }
