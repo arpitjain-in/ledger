@@ -18,7 +18,7 @@ const Dashboard: React.FC = () => {
     { title: "Expense", path: "/expense", icon: "💰" },
     { title: "Charts", path: "/charts", icon: "📊" },
     { title: "Land", path: "/land", icon: "🏗️" },
-    { title: "Inventory", path: "/inventory", icon: "📦" },
+    // { title: "Inventory", path: "/inventory", icon: "📦" },
     { title: "Vendor Management", path: "/vendor", icon: "🏢" },
     { title: "Settings", path: "/settings", icon: "⚙️" },
     { title: "Report", path: "/report", icon: "📄" },

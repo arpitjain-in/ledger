@@ -513,6 +513,16 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
                 />
                 Bank
               </label>
+              <label>
+                <input
+                  type="radio"
+                  name="payment_mode"
+                  value="Payment Due"
+                  checked={formData.payment_mode === "Payment Due"}
+                  onChange={handleChange}
+                />
+                Payment Due
+              </label>
             </div>
           </div>
 

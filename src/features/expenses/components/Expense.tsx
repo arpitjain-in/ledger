@@ -78,9 +78,7 @@ const ExpensePage: React.FC = () => {
   });
 
   // Get unique payment modes
-  const uniquepayment_modes = Array.from(
-    new Set(expenses.map((expense) => expense.payment_mode))
-  ).filter(Boolean);
+  const uniquepayment_modes = ["Bank", "Cash", "Payment Due"];
 
   const payment_modeOptions = [
     { value: "all", label: "All Payment Modes" },
@@ -202,9 +200,7 @@ const ExpensePage: React.FC = () => {
       const { data, error } = await query;
       if (error) throw error;
       if (data) {
-        setExpenses((prev) =>
-          page === 0 ? data : [...prev, ...data]
-        );
+        setExpenses((prev) => (page === 0 ? data : [...prev, ...data]));
         setHasMore(data.length === PAGINATION.PAGE_SIZE);
       }
     } catch (err) {
