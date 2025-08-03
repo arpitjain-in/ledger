@@ -152,8 +152,8 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
 
     try {
       const dataToSubmit = {
-        areaInBheega: parseFloat(formData.areaInBheega.toString()),
-        areaInSqft: parseFloat(formData.areaInSqft.toString()),
+        area_in_beega: parseFloat(formData.areaInBheega.toString()),
+        area_in_sqft: parseFloat(formData.areaInSqft.toString()),
         price: parseFloat(formData.price.toString()),
         address: formData.address,
         remark: formData.remark,
