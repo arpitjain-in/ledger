@@ -10,6 +10,9 @@ interface ExpenseFiltersProps {
   payment_modeFilter: string;
   setpayment_modeFilter: (mode: string) => void;
   payment_modeOptions: { value: string; label: string; }[];
+  showOnlyDueExpenses: boolean;
+  setShowOnlyDueExpenses: (show: boolean) => void;
+  isPendingPage?: boolean;
 }
 
 const selectStyles = {
@@ -49,6 +52,9 @@ const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
   payment_modeFilter,
   setpayment_modeFilter,
   payment_modeOptions,
+  showOnlyDueExpenses,
+  setShowOnlyDueExpenses,
+  isPendingPage,
 }) => {
   return (
     <div className="filter-section">
@@ -75,6 +81,18 @@ const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
         placeholder="Select Payment Mode"
         classNamePrefix="react-select"
       />
+      {/* {!isPendingPage && (
+        <div className="due-filter-container">
+          <label className="due-filter-label">
+            <input
+              type="checkbox"
+              checked={showOnlyDueExpenses}
+              onChange={(e) => setShowOnlyDueExpenses(e.target.checked)}
+            />
+            <span>Show only expenses with pending dues</span>
+          </label>
+        </div>
+      )} */}
     </div>
   );
 };

@@ -3,6 +3,7 @@ import EmailOtpLogin from "@/features/auth/components/EmailOtpLogin";
 import Dashboard from "@/core/Dashboard";
 import Contributor from "@/features/contributors/components/Contributor";
 import Expense from "@/features/expenses/components/Expense";
+import PendingExpenses from "@/features/expenses/components/PendingExpenses";
 import Land from "@/features/land/components/Land";
 import Inventory from "@/features/inventory/components/Inventory";
 import Settings from "@/features/settings/components/Settings";
@@ -39,6 +40,14 @@ const App: React.FC = () => {
           element={
             <ProtectedRoute>
               <Expense />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/pending-expenses"
+          element={
+            <ProtectedRoute>
+              <PendingExpenses />
             </ProtectedRoute>
           }
         />

@@ -13,6 +13,28 @@
   min-width: 150px;
 }
 
+.due-filter-container {
+  display: flex;
+  align-items: center;
+  margin-left: 10px;
+}
+
+.due-filter-label {
+  display: flex;
+  align-items: center;
+  color: white;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.due-filter-label input {
+  margin-right: 5px;
+}
+
+.due-filter-label span {
+  user-select: none;
+}
+
 @media (max-width: 768px) {
   .filter-section {
     gap: 0.5rem;

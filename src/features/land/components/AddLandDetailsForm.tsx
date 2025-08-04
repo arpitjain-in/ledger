@@ -35,8 +35,8 @@ interface AddLandDetailsFormProps {
   onSuccess: () => void;
   initialData?: {
     id: number;
-    areaInBheega: number;
-    areaInSqft: number;
+    area_in_beega: number;
+    area_in_sqft: number;
     price: number;
     address: string;
     remark: string;
@@ -46,8 +46,8 @@ interface AddLandDetailsFormProps {
 }
 
 interface LandDetails {
-  areaInBheega: number;
-  areaInSqft: number;
+  area_in_beega: number;
+  area_in_sqft: number;
   price: number;
   address: string;
   remark: string;
@@ -63,8 +63,8 @@ interface VendorOption {
 const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSuccess, initialData }) => {
   const { user } = useAuth();
   const [formData, setFormData] = useState<LandDetails>({
-    areaInBheega: initialData?.areaInBheega || 0,
-    areaInSqft: initialData?.areaInSqft || 0,
+    area_in_beega: initialData?.area_in_beega || 0,
+    area_in_sqft: initialData?.area_in_sqft || 0,
     price: initialData?.price || 0,
     address: initialData?.address || '',
     remark: initialData?.remark || '',
@@ -130,9 +130,9 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
       setFormData(newFormData);
 
       // Calculate total area when either area field changes
-      if (name === 'areaInBheega' || name === 'areaInSqft') {
-        const bheegaToSqft = parseFloat(newFormData.areaInBheega.toString()) * 22500;
-        const additionalSqft = parseFloat(newFormData.areaInSqft.toString());
+      if (name === 'area_in_beega' || name === 'area_in_sqft') {
+        const bheegaToSqft = parseFloat(newFormData.area_in_beega.toString()) * 22500;
+        const additionalSqft = parseFloat(newFormData.area_in_sqft.toString());
         setTotalAreaSqft(bheegaToSqft + additionalSqft);
       }
     }
@@ -152,8 +152,8 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
 
     try {
       const dataToSubmit = {
-        area_in_beega: parseFloat(formData.areaInBheega.toString()),
-        area_in_sqft: parseFloat(formData.areaInSqft.toString()),
+        area_in_beega: parseFloat(formData.area_in_beega.toString()),
+        area_in_sqft: parseFloat(formData.area_in_sqft.toString()),
         price: parseFloat(formData.price.toString()),
         address: formData.address,
         remark: formData.remark,
@@ -229,9 +229,9 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
             <label htmlFor="area">Area (In Bheega)</label>
             <input
               type="number"
-              id="areaInBheega"
-              name="areaInBheega"
-              value={formData.areaInBheega}
+              id="area_in_beega"
+              name="area_in_beega"
+              value={formData.area_in_beega}
               onChange={handleChange}
               required
               min="0"
@@ -243,9 +243,9 @@ const AddLandDetailsForm: React.FC<AddLandDetailsFormProps> = ({ onClose, onSucc
             <label htmlFor="area">Area (In Sqft)</label>
             <input
               type="number"
-              id="areainSqft"
-              name="areaInSqft"
-              value={formData.areaInSqft}
+              id="area_in_sqft"
+              name="area_in_sqft"
+              value={formData.area_in_sqft}
               onChange={handleChange}
               required
               min="0"

@@ -1,0 +1,17 @@
+@media (max-width: 600px) {
+  .table-actions {
+    display: flex;
+    flex-direction: row;
+    gap: 0.5em;
+    justify-content: flex-end;
+    align-items: center;
+    width: 100%;
+  }
+  .expense-table td[data-label="Actions"] {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding-top: 0.5em;
+    padding-bottom: 0.5em;
+  }
+}

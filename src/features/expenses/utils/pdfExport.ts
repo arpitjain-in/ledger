@@ -13,7 +13,8 @@ export const exportExpensesToPDF = async (
   },
   dateRange?: { startDate: Date; endDate: Date },
   user?: User | null,
-  vendorName?: string
+  vendorName?: string,
+  contributorName?: string
 ) => {
   // Create PDF document
   const pdf = new jsPDF();
@@ -44,6 +45,16 @@ export const exportExpensesToPDF = async (
     { align: "right" }
   );
 
+  // Add contributor name if provided
+  if (contributorName) {
+    pdf.text(
+      `Contributor: ${contributorName}`,
+      pdf.internal.pageSize.getWidth() - 14,
+      25,
+      { align: "right" }
+    );
+  }
+
   // Add date range if provided
   if (dateRange) {
     const formattedStartDate = dateRange.startDate.toLocaleDateString();
@@ -51,7 +62,7 @@ export const exportExpensesToPDF = async (
     pdf.text(
       `Period: ${formattedStartDate} to ${formattedEndDate}`,
       pdf.internal.pageSize.getWidth() - 14,
-      22,
+      contributorName ? 30 : 25,
       { align: "right" }
     );
   }
@@ -84,14 +95,14 @@ export const exportExpensesToPDF = async (
       vendorName
         ? [
             dayjs(expense.date).format("DD/MM/YYYY"),
-            `${expense.amount.toFixed(2)}`,
+            `${expense.total_amount.toFixed(2)}`,
             expense.payment_mode,
             expense.purpose || "",
           ]
         : [
             dayjs(expense.date).format("DD/MM/YYYY"),
             expense.paid_to || "",
-            `${expense.amount.toFixed(2)}`,
+            `${expense.total_amount.toFixed(2)}`,
             expense.payment_mode,
             expense.purpose || "",
           ]
@@ -151,10 +162,20 @@ export const exportExpensesToPDF = async (
       doc.setDrawColor(66, 66, 66);
       doc.setLineWidth(0.5);
       doc.line(cell.x, cell.y, cell.x, cell.y + cell.height); // left
-      doc.line(cell.x + cell.width, cell.y, cell.x + cell.width, cell.y + cell.height); // right
+      doc.line(
+        cell.x + cell.width,
+        cell.y,
+        cell.x + cell.width,
+        cell.y + cell.height
+      ); // right
       // Draw horizontal lines
       doc.line(cell.x, cell.y, cell.x + cell.width, cell.y); // top
-      doc.line(cell.x, cell.y + cell.height, cell.x + cell.width, cell.y + cell.height); // bottom
+      doc.line(
+        cell.x,
+        cell.y + cell.height,
+        cell.x + cell.width,
+        cell.y + cell.height
+      ); // bottom
     },
   });
 

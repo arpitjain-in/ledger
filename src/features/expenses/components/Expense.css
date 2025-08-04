@@ -82,7 +82,7 @@
 
   .table-actions {
     justify-content: flex-start;
-    margin-top: 1rem;
+    /* margin-top: 1rem; */
   }
 
   .table-container {
@@ -189,7 +189,7 @@
   }
 
   .stat-value {
-    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-size: clamp(1.5rem, 2.5vw, 1.75rem);
   }
 }
 

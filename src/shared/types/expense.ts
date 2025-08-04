@@ -1,6 +1,6 @@
 export interface Expense {
   id: number;
-  amount: number;
+  total_amount: number;
   date: string;
   category: string;
   paid_by_id: number;

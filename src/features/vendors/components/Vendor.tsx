@@ -89,15 +89,15 @@ const Vendor: React.FC = () => {
     try {
       const filteredTotals = {
         totalAmount: vendorExpenses.reduce(
-          (sum, expense) => sum + expense.amount,
+          (sum, expense) => sum + expense.total_amount,
           0
         ),
         cashExpenses: vendorExpenses
           .filter((expense) => expense.payment_mode === "Cash")
-          .reduce((sum, expense) => sum + expense.amount, 0),
+          .reduce((sum, expense) => sum + expense.total_amount, 0),
         bankExpenses: vendorExpenses
           .filter((expense) => expense.payment_mode === "Bank")
-          .reduce((sum, expense) => sum + expense.amount, 0),
+          .reduce((sum, expense) => sum + expense.total_amount, 0),
       };
 
       await exportExpensesToPDF(
@@ -128,15 +128,15 @@ const Vendor: React.FC = () => {
     }
 
     const totalExpenses = vendorExpenses.reduce(
-      (sum, expense) => sum + expense.amount,
+      (sum, expense) => sum + expense.total_amount,
       0
     );
     const cashExpenses = vendorExpenses
       .filter((expense) => expense.payment_mode === "Cash")
-      .reduce((sum, expense) => sum + expense.amount, 0);
+      .reduce((sum, expense) => sum + expense.total_amount, 0);
     const bankExpenses = vendorExpenses
       .filter((expense) => expense.payment_mode === "Bank")
-      .reduce((sum, expense) => sum + expense.amount, 0);
+      .reduce((sum, expense) => sum + expense.total_amount, 0);
 
     return (
       <div className="expenses-list">
@@ -181,7 +181,7 @@ const Vendor: React.FC = () => {
                 </span>
               </div>
             </div>
-            <div className="expense-amount">₹{expense.amount}</div>
+            <div className="expense-amount">₹{expense.total_amount}</div>
           </div>
         ))}
       </div>

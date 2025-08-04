@@ -7,6 +7,7 @@ interface ExpenseStatsProps {
   currentMonthTotal: number;
   cashExpenses: number;
   bankExpenses: number;
+  totalPaidExpense: number;
   selectedContributorName?: string;
 }
 
@@ -15,6 +16,7 @@ const ExpenseStats: React.FC<ExpenseStatsProps> = ({
   currentMonthTotal,
   cashExpenses,
   bankExpenses,
+  totalPaidExpense,
   selectedContributorName,
 }) => {
   return (
@@ -33,11 +35,35 @@ const ExpenseStats: React.FC<ExpenseStatsProps> = ({
                 <span className="stat-value" style={{ color: "#60a5fa" }}>
                   {formatAmount(totalAmount)}
                 </span>
+                <span className="stat-full-value">
+                  {new Intl.NumberFormat("en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                  }).format(totalAmount)}
+                </span>
+              </div>
+              <div className="stat-item">
+                <span className="stat-label">Total Paid Expense</span>
+                <span className="stat-value" style={{ color: "#10b981" }}>
+                  {formatAmount(totalPaidExpense)}
+                </span>
+                <span className="stat-full-value">
+                  {new Intl.NumberFormat("en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                  }).format(totalPaidExpense)}
+                </span>
               </div>
               <div className="stat-item">
                 <span className="stat-label">This Month's Expenses</span>
                 <span className="stat-value" style={{ color: "#34d399" }}>
                   {formatAmount(currentMonthTotal)}
+                </span>
+                <span className="stat-full-value">
+                  {new Intl.NumberFormat("en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                  }).format(currentMonthTotal)}
                 </span>
               </div>
               <div className="stat-item">
@@ -45,11 +71,23 @@ const ExpenseStats: React.FC<ExpenseStatsProps> = ({
                 <span className="stat-value" style={{ color: "#f472b6" }}>
                   {formatAmount(cashExpenses)}
                 </span>
+                <span className="stat-full-value">
+                  {new Intl.NumberFormat("en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                  }).format(cashExpenses)}
+                </span>
               </div>
               <div className="stat-item">
                 <span className="stat-label">Bank Expenses</span>
                 <span className="stat-value" style={{ color: "#fbbf24" }}>
                   {formatAmount(bankExpenses)}
+                </span>
+                <span className="stat-full-value">
+                  {new Intl.NumberFormat("en-IN", {
+                    style: "currency",
+                    currency: "INR",
+                  }).format(bankExpenses)}
                 </span>
               </div>
             </div>

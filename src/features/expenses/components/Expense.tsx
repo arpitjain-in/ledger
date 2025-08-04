@@ -7,7 +7,7 @@ import AddExpenseForm from "./AddExpenseForm";
 import ConfirmDialog from "@/shared/components/ConfirmDialog";
 import ExpenseFilters from "./ExpenseFilters";
 import ExpenseStats from "./ExpenseStats";
-import ExpenseTable from "./ExpenseTable";
+import { TABLES } from "../../../shared/constants";
 import {
   Expense,
   Contributor,
@@ -16,6 +16,7 @@ import {
 import { exportExpensesToPDF } from "../utils/pdfExport";
 import "@/shared/styles/PageStyles.css";
 import "./Expense.css";
+import ExpenseTable from "./ExpenseTable";
 
 const ExpensePage: React.FC = () => {
   const navigate = useNavigate();
@@ -23,6 +24,8 @@ const ExpensePage: React.FC = () => {
   const { user } = useAuth();
 
   const initialContributorId = location.state?.contributorId;
+  const urlParams = new URLSearchParams(location.search);
+  const statusParam = urlParams.get('status');
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [contributors, setContributors] = useState<Contributor[]>([]);
@@ -34,6 +37,7 @@ const ExpensePage: React.FC = () => {
   const [showAddForm, setShowAddForm] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [payment_modeFilter, setpayment_modeFilter] = useState<string>("all");
+  const [showOnlyDueExpenses, setShowOnlyDueExpenses] = useState<boolean>(statusParam === 'pending');
   const [deleteConfirm, setDeleteConfirm] = useState<{
     isOpen: boolean;
     expenseId: number | null;
@@ -50,6 +54,7 @@ const ExpensePage: React.FC = () => {
     cashExpenses: 0,
     bankExpenses: 0,
     currentMonthTotal: 0,
+    totalPaidExpense: 0,
   });
   const observer = useRef<IntersectionObserver | undefined>(undefined);
   const lastExpenseElementRef = useCallback(
@@ -66,7 +71,7 @@ const ExpensePage: React.FC = () => {
     [loading, hasMore]
   );
 
-  // Filter expenses based on search query and payment mode
+  // Filter expenses based on search query, payment mode, and pending due
   const filteredExpenses = expenses.filter((expense) => {
     const matchesSearch =
       expense.paid_to?.toLowerCase().includes(searchQuery.toLowerCase()) ??
@@ -74,11 +79,14 @@ const ExpensePage: React.FC = () => {
     const matchespayment_mode =
       payment_modeFilter === "all" ||
       expense.payment_mode === payment_modeFilter;
-    return matchesSearch && matchespayment_mode;
+    const matchesDueFilter = showOnlyDueExpenses 
+      ? ('pendingDue' in expense && (expense as any).pendingDue > 0) 
+      : true;
+    return matchesSearch && matchespayment_mode && matchesDueFilter;
   });
 
   // Get unique payment modes
-  const uniquepayment_modes = ["Bank", "Cash", "Payment Due"];
+  const uniquepayment_modes = ["Bank", "Cash"];
 
   const payment_modeOptions = [
     { value: "all", label: "All Payment Modes" },
@@ -101,11 +109,31 @@ const ExpensePage: React.FC = () => {
     fetchStats();
   }, [selectedContributorId]);
 
+  // Add a variable to track if we're on the pending expenses page
+  const isPendingPage = statusParam === 'pending';
+  
+  // Custom handler for setting showOnlyDueExpenses that prevents unchecking on pending page
+  const handleSetShowOnlyDueExpenses = (value: boolean) => {
+    if (isPendingPage) {
+      // On pending page, don't allow unchecking
+      setShowOnlyDueExpenses(true);
+    } else {
+      setShowOnlyDueExpenses(value);
+    }
+  };
+  
+  // Effect to ensure showOnlyDueExpenses stays true when on the pending page
+  useEffect(() => {
+    if (isPendingPage && !showOnlyDueExpenses) {
+      setShowOnlyDueExpenses(true);
+    }
+  }, [isPendingPage, showOnlyDueExpenses]);
+
   useEffect(() => {
     setPage(0);
     setExpenses([]);
     setHasMore(true);
-  }, [selectedContributorId, payment_modeFilter, searchQuery]);
+  }, [selectedContributorId, payment_modeFilter, searchQuery, showOnlyDueExpenses]);
 
   useEffect(() => {
     if (page === 0 || hasMore) {
@@ -116,7 +144,7 @@ const ExpensePage: React.FC = () => {
   const fetchContributors = async () => {
     try {
       const { data, error } = await supabase
-        .from("ContributorTable")
+        .from(TABLES.CONTRIBUTOR)
         .select("id, name")
         .order("name");
 
@@ -134,8 +162,8 @@ const ExpensePage: React.FC = () => {
   const fetchStats = async () => {
     try {
       let query = supabase
-        .from("ExpenseTable")
-        .select("amount, date, payment_mode");
+        .from(TABLES.EXPENSE)
+        .select("id, amount, date, payment_mode, total_amount");
 
       if (selectedContributorId) {
         query = query.eq("paid_by_id", selectedContributorId);
@@ -154,18 +182,59 @@ const ExpensePage: React.FC = () => {
           );
         });
 
+        // Fetch payments for expenses to calculate total paid
+        const expenseIds = data.map((e) => e.id);
+        let paymentsMap: Record<number, number> = {};
+        
+        if (expenseIds.length > 0) {
+          const { data: paymentsData, error: paymentsError } = await supabase
+            .from("ExpensePaymentTable")
+            .select("expense_id, amount");
+            
+          if (!paymentsError && Array.isArray(paymentsData)) {
+            paymentsMap = paymentsData.reduce(
+              (acc: Record<number, number>, p: { expense_id: number; amount: number }) => {
+                if (!acc[p.expense_id]) acc[p.expense_id] = 0;
+                acc[p.expense_id] += typeof p.amount === "number" ? p.amount : 0;
+                return acc;
+              },
+              {}
+            );
+          }
+        }
+
+        // Calculate total paid amount
+        const totalPaid = data.reduce((sum, expense) => {
+          const paidAmount = paymentsMap[expense.id] || 0;
+          return sum + paidAmount;
+        }, 0);
+
         setStats({
-          totalAmount: data.reduce((sum, expense) => sum + expense.amount, 0),
-          cashExpenses: data
-            .filter((e) => e.payment_mode === "Cash")
-            .reduce((sum, expense) => sum + expense.amount, 0),
-          bankExpenses: data
-            .filter((e) => e.payment_mode === "Bank")
-            .reduce((sum, expense) => sum + expense.amount, 0),
-          currentMonthTotal: currentMonthExpenses.reduce(
-            (sum, expense) => sum + expense.amount,
+          totalAmount: data.reduce(
+            (sum, expense) =>
+              sum + (typeof expense.amount === "number" ? expense.amount : 0),
             0
           ),
+          cashExpenses: data
+            .filter((e) => e.payment_mode === "Cash")
+            .reduce(
+              (sum, expense) =>
+                sum + (typeof expense.amount === "number" ? expense.amount : 0),
+              0
+            ),
+          bankExpenses: data
+            .filter((e) => e.payment_mode === "Bank")
+            .reduce(
+              (sum, expense) =>
+                sum + (typeof expense.amount === "number" ? expense.amount : 0),
+              0
+            ),
+          currentMonthTotal: currentMonthExpenses.reduce(
+            (sum, expense) =>
+              sum + (typeof expense.amount === "number" ? expense.amount : 0),
+            0
+          ),
+          totalPaidExpense: totalPaid,
         });
       }
     } catch (err) {
@@ -179,8 +248,10 @@ const ExpensePage: React.FC = () => {
     try {
       setLoading(true);
       let query = supabase
-        .from("ExpenseTable")
-        .select(`*, contributors:ContributorTable!paid_by_id(id, name)`)
+        .from(TABLES.EXPENSE)
+        .select(
+          `*, amount, contributors:${TABLES.CONTRIBUTOR}!paid_by_id(id, name)`
+        )
         .order("date", { ascending: false })
         .range(
           page * PAGINATION.PAGE_SIZE,
@@ -200,8 +271,61 @@ const ExpensePage: React.FC = () => {
       const { data, error } = await query;
       if (error) throw error;
       if (data) {
-        setExpenses((prev) => (page === 0 ? data : [...prev, ...data]));
-        setHasMore(data.length === PAGINATION.PAGE_SIZE);
+        // Only keep valid Expense objects
+        const validExpenses = (Array.isArray(data) ? data : []).filter(
+          (expense) =>
+            typeof expense === "object" &&
+            expense !== null &&
+            !("error" in expense) &&
+            "id" in expense &&
+            "date" in expense &&
+            "category" in expense &&
+            "paid_to" in expense &&
+            "payment_mode" in expense &&
+            "total_amount" in expense
+        ) as Expense[];
+
+        // Fetch payments for all expenses and calculate pending due
+        const expenseIds = validExpenses.map((e) => e.id);
+        let paymentsMap: Record<number, number> = {};
+        if (expenseIds.length > 0) {
+          const { data: paymentsData, error: paymentsError } = await supabase
+            .from("ExpensePaymentTable")
+            .select("expense_id, amount");
+          if (!paymentsError && Array.isArray(paymentsData)) {
+            paymentsMap = paymentsData.reduce(
+              (
+                acc: Record<number, number>,
+                p: { expense_id: number; amount: number }
+              ) => {
+                if (!acc[p.expense_id]) acc[p.expense_id] = 0;
+                acc[p.expense_id] +=
+                  typeof p.amount === "number" ? p.amount : 0;
+                return acc;
+              },
+              {}
+            );
+          }
+        }
+        // Add pendingDue property to each expense
+        type ExpenseWithDue = Expense & { pendingDue: number };
+        const expensesWithDue: ExpenseWithDue[] = validExpenses.map(
+          (expense) => ({
+            ...expense,
+            pendingDue:
+              (typeof expense.total_amount === "number"
+                ? expense.total_amount
+                : parseFloat(expense.total_amount as any)) -
+              (paymentsMap[expense.id] || expense.total_amount),
+          })
+        );
+
+        setExpenses((prev) =>
+          page === 0
+            ? expensesWithDue
+            : [...(prev as ExpenseWithDue[]), ...expensesWithDue]
+        );
+        setHasMore(expensesWithDue.length === PAGINATION.PAGE_SIZE);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
@@ -211,7 +335,16 @@ const ExpensePage: React.FC = () => {
   };
 
   const handleAddSuccess = () => {
+    // Reset pagination and expenses when a new expense is added
+    setPage(0);
+    setExpenses([]);
+    setHasMore(true);
+    // Fetch expenses and stats
     fetchExpenses();
+    fetchStats();
+    setShowAddForm(false);
+    setSuccessMessage("Expense added successfully");
+    setTimeout(() => setSuccessMessage(null), 3000);
   };
 
   const handleDeleteClick = (expenseId: number) => {
@@ -224,16 +357,22 @@ const ExpensePage: React.FC = () => {
     setLoading(true);
     setError(null);
     const { error: deleteError } = await supabase
-      .from("ExpenseTable")
+      .from(TABLES.EXPENSE)
       .delete()
       .eq("id", deleteConfirm.expenseId);
 
     if (deleteError) {
       setError("Failed to delete expense: " + deleteError.message);
     } else {
+      // Reset pagination and expenses when an expense is deleted
+      setPage(0);
+      setExpenses([]);
+      setHasMore(true);
+      // Fetch expenses and stats to refresh the table
+      fetchExpenses();
+      fetchStats();
       setSuccessMessage("Expense deleted successfully");
       setTimeout(() => setSuccessMessage(null), 3000);
-      fetchExpenses();
     }
 
     setDeleteConfirm({ isOpen: false, expenseId: null });
@@ -244,12 +383,9 @@ const ExpensePage: React.FC = () => {
     try {
       setLoading(true);
       let query = supabase
-        .from("ExpenseTable")
+        .from(TABLES.EXPENSE)
         .select(
-          `
-          *,
-          contributors:ContributorTable!paid_by_id(id, name)
-        `
+          `*, amount, contributors:${TABLES.CONTRIBUTOR}!paid_by_id(id, name)`
         )
         .order("date", { ascending: false });
 
@@ -261,35 +397,57 @@ const ExpensePage: React.FC = () => {
 
       if (error) throw error;
       if (data) {
-        const filteredData = data.filter((expense) => {
+        // Only process valid Expense objects
+        const validExpenses = (Array.isArray(data) ? data : []).filter(
+          (expense) =>
+            typeof expense === "object" &&
+            expense !== null &&
+            !("error" in expense) &&
+            "id" in expense &&
+            "amount" in expense &&
+            "date" in expense &&
+            "category" in expense &&
+            "paid_to" in expense &&
+            "payment_mode" in expense
+        );
+        const filteredData = validExpenses.filter((expense) => {
+          const exp = expense as Expense;
           const matchesSearch =
-            expense.paid_to
-              ?.toLowerCase()
-              .includes(searchQuery.toLowerCase()) ?? false;
+            typeof exp.paid_to === "string" &&
+            exp.paid_to.toLowerCase().includes(searchQuery.toLowerCase());
           const matchespayment_mode =
             payment_modeFilter === "all" ||
-            expense.payment_mode === payment_modeFilter;
+            exp.payment_mode === payment_modeFilter;
           return matchesSearch && matchespayment_mode;
-        });
+        }) as Expense[];
 
         const filteredTotals = {
           totalAmount: filteredData.reduce(
-            (sum, expense) => sum + expense.amount,
+            (sum, expense) => sum + (expense as Expense).total_amount,
             0
           ),
           cashExpenses: filteredData
-            .filter((e) => e.payment_mode === "Cash")
-            .reduce((sum, expense) => sum + expense.amount, 0),
+            .filter((e) => (e as Expense).payment_mode === "Cash")
+            .reduce(
+              (sum, expense) => sum + (expense as Expense).total_amount,
+              0
+            ),
           bankExpenses: filteredData
-            .filter((e) => e.payment_mode === "Bank")
-            .reduce((sum, expense) => sum + expense.amount, 0),
+            .filter((e) => (e as Expense).payment_mode === "Bank")
+            .reduce(
+              (sum, expense) => sum + (expense as Expense).total_amount,
+              0
+            ),
         };
 
+        const contributorName = selectedContributorName ?? "All Contributors";
         await exportExpensesToPDF(
           filteredData,
           filteredTotals,
           undefined,
-          user
+          user,
+          undefined,
+          contributorName
         );
         setSuccessMessage("Expenses exported to PDF successfully");
         setTimeout(() => setSuccessMessage(null), 3000);
@@ -338,6 +496,9 @@ const ExpensePage: React.FC = () => {
         payment_modeFilter={payment_modeFilter}
         setpayment_modeFilter={setpayment_modeFilter}
         payment_modeOptions={payment_modeOptions}
+        showOnlyDueExpenses={showOnlyDueExpenses}
+        setShowOnlyDueExpenses={handleSetShowOnlyDueExpenses}
+        isPendingPage={isPendingPage}
       />
 
       <ExpenseStats
@@ -345,6 +506,7 @@ const ExpensePage: React.FC = () => {
         currentMonthTotal={stats.currentMonthTotal}
         cashExpenses={stats.cashExpenses}
         bankExpenses={stats.bankExpenses}
+        totalPaidExpense={stats.totalPaidExpense}
         selectedContributorName={selectedContributorName}
       />
 
@@ -366,7 +528,7 @@ const ExpensePage: React.FC = () => {
               setEditingExpense(null);
             }}
             onSuccess={handleAddSuccess}
-            expense={editingExpense || undefined}
+            expense={editingExpense ? (editingExpense as any) : undefined}
           />
         )}
 
@@ -384,6 +546,7 @@ const ExpensePage: React.FC = () => {
               onDelete={handleDeleteClick}
               loading={loading}
               lastExpenseElementRef={lastExpenseElementRef}
+              showPendingDue={true}
             />
             {/* {loading && <p>Loading more expenses...</p>} */}
           </div>

@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useReportDropdownOptions } from "./useReportDropdownOptions";
 import Select from "react-select";
+import { TABLES } from "../../shared/constants";
 import { exportExpensesToPDF } from "../expenses/utils/pdfExport";
 import { supabase } from "@/core/supabaseClient";
 
@@ -72,7 +73,7 @@ const Report = () => {
     try {
       // Build Supabase query with filters
       let query = supabase
-        .from("ExpenseTable")
+        .from(TABLES.EXPENSE)
         .select(`*, contributor:ContributorTable(id, name)`); // use correct relation name
 
       // Use the correct column name for contributor filter (try 'paid_by_id')
