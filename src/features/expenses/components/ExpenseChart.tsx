@@ -54,7 +54,7 @@ export const ExpenseChart: React.FC<ExpenseChartProps> = ({ expenses }) => {
         dailyData[dateStr][key] = 0;
       }
       
-      dailyData[dateStr][key] += expense.amount;
+      dailyData[dateStr][key] += expense.total_amount;
     });
 
     // Get all unique contributors and their payment modes

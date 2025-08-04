@@ -113,14 +113,14 @@ const ExpensePage: React.FC = () => {
   const isPendingPage = statusParam === 'pending';
   
   // Custom handler for setting showOnlyDueExpenses that prevents unchecking on pending page
-  const handleSetShowOnlyDueExpenses = (value: boolean) => {
-    if (isPendingPage) {
-      // On pending page, don't allow unchecking
-      setShowOnlyDueExpenses(true);
-    } else {
-      setShowOnlyDueExpenses(value);
-    }
-  };
+  // const handleSetShowOnlyDueExpenses = (value: boolean) => {
+  //   if (isPendingPage) {
+  //     // On pending page, don't allow unchecking
+  //     setShowOnlyDueExpenses(true);
+  //   } else {
+  //     setShowOnlyDueExpenses(value);
+  //   }
+  // };
   
   // Effect to ensure showOnlyDueExpenses stays true when on the pending page
   useEffect(() => {
@@ -496,9 +496,9 @@ const ExpensePage: React.FC = () => {
         payment_modeFilter={payment_modeFilter}
         setpayment_modeFilter={setpayment_modeFilter}
         payment_modeOptions={payment_modeOptions}
-        showOnlyDueExpenses={showOnlyDueExpenses}
-        setShowOnlyDueExpenses={handleSetShowOnlyDueExpenses}
-        isPendingPage={isPendingPage}
+        // showOnlyDueExpenses={showOnlyDueExpenses}
+        // setShowOnlyDueExpenses={handleSetShowOnlyDueExpenses}
+        // isPendingPage={isPendingPage}
       />
 
       <ExpenseStats

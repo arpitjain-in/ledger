@@ -10,9 +10,9 @@ interface ExpenseFiltersProps {
   payment_modeFilter: string;
   setpayment_modeFilter: (mode: string) => void;
   payment_modeOptions: { value: string; label: string; }[];
-  showOnlyDueExpenses: boolean;
-  setShowOnlyDueExpenses: (show: boolean) => void;
-  isPendingPage?: boolean;
+  // showOnlyDueExpenses: boolean;
+  // setShowOnlyDueExpenses: (show: boolean) => void;
+  // isPendingPage?: boolean;
 }
 
 const selectStyles = {
@@ -52,9 +52,9 @@ const ExpenseFilters: React.FC<ExpenseFiltersProps> = ({
   payment_modeFilter,
   setpayment_modeFilter,
   payment_modeOptions,
-  showOnlyDueExpenses,
-  setShowOnlyDueExpenses,
-  isPendingPage,
+  // showOnlyDueExpenses,
+  // setShowOnlyDueExpenses,
+  // isPendingPage,
 }) => {
   return (
     <div className="filter-section">
