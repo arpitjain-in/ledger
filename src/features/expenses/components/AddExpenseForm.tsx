@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/core/supabaseClient";
 import "./AddExpenseForm.css";
+import "./AddExpenseSidePanel.css";
 import dayjs from "dayjs";
 import Select from "react-select";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -66,7 +67,38 @@ const formatDateForDB = (dateStr: string): string => {
 const MIN_DATE = "01/01/2023";
 const MAX_DATE = "31/12/2030";
 
+// Regex for DD/MM/YYYY format validation
+const dateFormatRegex = /^(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/(20[2-3][0-9])$/;
+
+const validateDateFormat = (dateStr: string): boolean => {
+  // First check format with regex
+  if (!dateFormatRegex.test(dateStr)) {
+    return false;
+  }
+  
+  // Then validate if it's a real date (accounting for leap years, etc.)
+  const [day, month, year] = dateStr.split("/").map(Number);
+  
+  // Create date and check if the components match what we parsed
+  // This will catch invalid dates like 31/02/2023
+  const parsedDate = new Date(year, month - 1, day);
+  if (
+    parsedDate.getDate() !== day || 
+    parsedDate.getMonth() !== month - 1 || 
+    parsedDate.getFullYear() !== year
+  ) {
+    return false;
+  }
+  
+  return true;
+};
+
 const validateDateRange = (dateStr: string): boolean => {
+  // First ensure the format is valid
+  if (!validateDateFormat(dateStr)) {
+    return false;
+  }
+  
   const [day, month, year] = dateStr.split("/").map(Number);
   const inputDate = new Date(year, month - 1, day);
   const [minDay, minMonth, minYear] = MIN_DATE.split("/").map(Number);
@@ -359,7 +391,12 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
   ) => {
     const { name, value } = e.target;
     if (name === "date") {
-      if (value.match(/^\d{2}\/\d{2}\/\d{4}$/)) {
+      // Allow incomplete dates during typing
+      if (value.length === 10) {
+        if (!validateDateFormat(value)) {
+          setError(`Please enter a valid date in DD/MM/YYYY format`);
+          return;
+        }
         if (!validateDateRange(value)) {
           setError(`Date must be between ${MIN_DATE} and ${MAX_DATE}`);
           return;
@@ -375,6 +412,19 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
 
   // Payment row change
   const handlePaymentChange = (idx: number, field: string, value: string) => {
+    // Validate payment date if that's what changed
+    if (field === "payment_date" && value.length === 10) {
+      if (!validateDateFormat(value)) {
+        setError(`Please enter a valid date in DD/MM/YYYY format`);
+        return;
+      }
+      if (!validateDateRange(value)) {
+        setError(`Date must be between ${MIN_DATE} and ${MAX_DATE}`);
+        return;
+      }
+      setError(null);
+    }
+    
     setPayments((prev) =>
       prev.map((p, i) => (i === idx ? { ...p, [field]: value } : p))
     );
@@ -402,6 +452,37 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
     e.preventDefault();
     setLoading(true);
     setError(null);
+
+    // Validate date format
+    if (!validateDateFormat(formData.date)) {
+      setError("Please enter a valid date in DD/MM/YYYY format for expense date.");
+      setLoading(false);
+      return;
+    }
+
+    // Validate date range
+    if (!validateDateRange(formData.date)) {
+      setError(`Expense date must be between ${MIN_DATE} and ${MAX_DATE}.`);
+      setLoading(false);
+      return;
+    }
+
+    // Validate payment dates
+    for (let i = 0; i < payments.length; i++) {
+      const paymentDate = payments[i].payment_date;
+      if (paymentDate && typeof paymentDate === 'string' && paymentDate.length > 0) {
+        if (!validateDateFormat(paymentDate)) {
+          setError(`Payment #${i+1} has an invalid date format. Please use DD/MM/YYYY.`);
+          setLoading(false);
+          return;
+        }
+        if (!validateDateRange(paymentDate)) {
+          setError(`Payment #${i+1} date must be between ${MIN_DATE} and ${MAX_DATE}.`);
+          setLoading(false);
+          return;
+        }
+      }
+    }
 
     // Validate payments
     if (
@@ -485,24 +566,35 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
 
   return (
     <div
-      className="modal-overlay mobile-modal"
+      className="side-panel-overlay"
       role="dialog"
       aria-modal="true"
       tabIndex={-1}
     >
       <div
-        className="form-container mobile-form"
+        className="side-panel-container"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="form-title" id="expense-form-title">
-          {expense ? "✏️ Edit Expense" : "➕ Add New Expense"}
-        </h2>
-        <form
-          onSubmit={handleSubmit}
-          className="expense-form"
-          aria-labelledby="expense-form-title"
-          autoComplete="off"
-        >
+        <div className="side-panel-header">
+          <h2 className="side-panel-title">
+            {expense ? "✏️ Edit Expense" : "➕ Add New Expense"}
+          </h2>
+          <button 
+            type="button" 
+            className="close-button" 
+            onClick={onClose} 
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <div className="side-panel-content">
+          <form
+            onSubmit={handleSubmit}
+            className="expense-form"
+            aria-labelledby="expense-form-title"
+            autoComplete="off"
+          >
           {/* Section 1: Total Amount */}
           <section className="form-section">
             <h3 className="section-title">Total Amount</h3>
@@ -652,7 +744,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
                       type="text"
                       id={`payment_date_${idx}`}
                       placeholder="DD/MM/YYYY"
-                      pattern="\d{2}/\d{2}/\d{4}"
+                      pattern="(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/(20[2-3][0-9])"
                       value={payment.payment_date || ""}
                       onChange={(e) =>
                         handlePaymentChange(
@@ -664,7 +756,8 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
                       className="form-input"
                       aria-label="Payment Date"
                       inputMode="numeric"
-                      title={`Enter date between ${MIN_DATE} and ${MAX_DATE} in DD/MM/YYYY format`}
+                      title={`Enter date between ${MIN_DATE} and ${MAX_DATE} in DD/MM/YYYY format (day/month/year)`}
+                      maxLength={10}
                     />
                     <div
                       style={{
@@ -731,11 +824,12 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
                 onChange={handleChange}
                 required
                 placeholder="DD/MM/YYYY"
-                pattern="\d{2}/\d{2}/\d{4}"
-                title={`Enter date between ${MIN_DATE} and ${MAX_DATE} in DD/MM/YYYY format`}
+                pattern="(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/(20[2-3][0-9])"
+                title={`Enter date between ${MIN_DATE} and ${MAX_DATE} in DD/MM/YYYY format (day/month/year)`}
                 className="form-input"
                 inputMode="numeric"
                 aria-label="Date"
+                maxLength={10}
               />
             </div>
             <div className="form-row mobile-form-row">
@@ -874,6 +968,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
             </button>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );

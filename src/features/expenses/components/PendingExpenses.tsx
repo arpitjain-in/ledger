@@ -26,6 +26,7 @@ const PendingExpenses: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
+  const [allPendingExpenses, setAllPendingExpenses] = useState<Expense[]>([]);
   
   const observer = useRef<IntersectionObserver | undefined>(undefined);
   const lastExpenseElementRef = useCallback(
@@ -34,88 +35,133 @@ const PendingExpenses: React.FC = () => {
       if (observer.current) observer.current.disconnect();
       observer.current = new IntersectionObserver((entries) => {
         if (entries[0].isIntersecting && hasMore) {
-          setPage((prevPage) => prevPage + 1);
+          setPage((prevPage) => {
+            const newPage = prevPage + 1;
+            
+            // Apply pagination to the already fetched pending expenses
+            const paginatedExpenses = allPendingExpenses.slice(
+              newPage * PAGINATION.PAGE_SIZE, 
+              (newPage + 1) * PAGINATION.PAGE_SIZE
+            );
+            
+            // Check if we've reached the end of the data
+            if (paginatedExpenses.length < PAGINATION.PAGE_SIZE || 
+               (newPage + 1) * PAGINATION.PAGE_SIZE >= allPendingExpenses.length) {
+              setHasMore(false);
+            }
+            
+            // Add new expenses to the list
+            setExpenses((prevExpenses) => {
+              const uniqueExpenses = [...prevExpenses];
+              
+              paginatedExpenses.forEach((newExpense) => {
+                const existingIndex = uniqueExpenses.findIndex(
+                  (expense) => expense.id === newExpense.id
+                );
+                
+                if (existingIndex !== -1) {
+                  uniqueExpenses[existingIndex] = newExpense;
+                } else {
+                  uniqueExpenses.push(newExpense);
+                }
+              });
+              
+              return uniqueExpenses;
+            });
+            
+            return newPage;
+          });
         }
       });
       if (node) observer.current.observe(node);
     },
-    [loading, hasMore]
+    [loading, hasMore, allPendingExpenses]
   );
 
-  // Only fetch expenses with pending due amounts
+  // Fetch all expenses with pending due amounts
   const fetchExpensesWithPendingDue = async () => {
     try {
       setLoading(true);
       setError(null);
-
-      // First, get all expenses
-      const { data: expensesData, error: expensesError } = await supabase
+      
+      // First, fetch all expenses that might have pending payments
+      // We'll handle pagination after identifying which ones have pending dues
+      const { data: allExpenses, error: expensesError } = await supabase
         .from(TABLES.EXPENSE)
         .select("*")
-        .order("date", { ascending: false })
-        .range(page * PAGINATION.PAGE_SIZE, (page + 1) * PAGINATION.PAGE_SIZE - 1);
-
+        .order("date", { ascending: false });
+        
       if (expensesError) {
         throw expensesError;
       }
-
-      if (expensesData.length < PAGINATION.PAGE_SIZE) {
-        setHasMore(false);
-      }
-
-      // For each expense, get payment info to calculate pending dues
-      if (expensesData) {
-        const expensesWithDue = await Promise.all(
-          expensesData.map(async (expense) => {
-            const { data: payments, error: paymentsError } = await supabase
-              .from("ExpensePaymentTable")
-              .select("amount")
-              .eq("expense_id", expense.id);
-
-            if (paymentsError) {
-              console.error("Error fetching payments:", paymentsError);
-              return {
-                ...expense,
-                pendingDue: expense.amount,
-              };
-            }
-
-            const totalPaid = payments?.reduce(
-              (sum, payment) => sum + payment.amount,
-              0
-            ) || 0;
-
-            const pendingDue = expense.amount - totalPaid;
-
-            return {
-              ...expense,
-              pendingDue,
-            };
-          })
-        );
-
-        // Filter to only include expenses with pending dues
-        const pendingExpenses = expensesWithDue.filter(expense => expense.pendingDue > 0);
+      
+      // Get all payment records in one batch to reduce database calls
+      const { data: allPayments, error: paymentsError } = await supabase
+        .from(TABLES.EXPENSE_PAYMENT)
+        .select("expense_id, amount");
         
-        setExpenses((prevExpenses) => {
-          // Create a unique set of expenses based on their IDs
-          const uniqueExpenses = [...prevExpenses];
-          
-          pendingExpenses.forEach((newExpense) => {
-            const existingExpenseIndex = uniqueExpenses.findIndex(
-              (expense) => expense.id === newExpense.id
-            );
-            
-            if (existingExpenseIndex !== -1) {
-              uniqueExpenses[existingExpenseIndex] = newExpense;
-            } else {
-              uniqueExpenses.push(newExpense);
-            }
-          });
-          
-          return uniqueExpenses;
-        });
+      if (paymentsError) {
+        throw paymentsError;
       }
+      
+      // Process all expenses to calculate pending dues
+      const expensesWithDue = allExpenses.map(expense => {
+        // Find all payments for this expense
+        const expensePayments = allPayments.filter(payment => 
+          payment.expense_id === expense.id
+        );
+        
+        const totalPaid = expensePayments.reduce(
+          (sum, payment) => sum + payment.amount,
+          0
+        ) || 0;
+        
+        const pendingDue = expense.amount - totalPaid;
+        
+        return {
+          ...expense,
+          pendingDue,
+        };
+      });
+      
+      // Filter to only include expenses with pending dues
+      const pendingExpenses = expensesWithDue.filter(expense => expense.pendingDue > 0);
+      
+      // Store all pending expenses for pagination
+      setAllPendingExpenses(pendingExpenses);
+      
+      // Apply pagination to the filtered results
+      const paginatedExpenses = pendingExpenses.slice(
+        page * PAGINATION.PAGE_SIZE, 
+        (page + 1) * PAGINATION.PAGE_SIZE
+      );
+      
+      // Check if we've reached the end of the data
+      if (paginatedExpenses.length < PAGINATION.PAGE_SIZE || 
+         (page + 1) * PAGINATION.PAGE_SIZE >= pendingExpenses.length) {
+        setHasMore(false);
+      } else {
+        setHasMore(true);
+      }
+      
+      setExpenses((prevExpenses) => {
+        // Create a unique set of expenses based on their IDs
+        const uniqueExpenses = [...prevExpenses];
+        
+        paginatedExpenses.forEach((newExpense) => {
+          const existingExpenseIndex = uniqueExpenses.findIndex(
+            (expense) => expense.id === newExpense.id
+          );
+          
+          if (existingExpenseIndex !== -1) {
+            uniqueExpenses[existingExpenseIndex] = newExpense;
+          } else {
+            uniqueExpenses.push(newExpense);
+          }
+        });
+        
+        return uniqueExpenses;
+      });
     } catch (error) {
       console.error("Error:", error);
       setError((error as any)?.message || "Failed to fetch expenses.");
@@ -124,9 +170,12 @@ const PendingExpenses: React.FC = () => {
     }
   };
 
+  // Initial data fetch
   useEffect(() => {
+    // Initial fetch to get all expenses with pending payments
     fetchExpensesWithPendingDue();
-  }, [page]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleEditExpense = (expense: Expense) => {
     setEditingExpense(expense);
@@ -167,6 +216,7 @@ const PendingExpenses: React.FC = () => {
   const handleFormSuccess = () => {
     // Refresh the expense data
     setExpenses([]);
+    setAllPendingExpenses([]);
     setPage(0);
     setHasMore(true);
     fetchExpensesWithPendingDue();

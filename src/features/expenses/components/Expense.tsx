@@ -521,6 +521,7 @@ const ExpensePage: React.FC = () => {
       </div>
 
       <div className="page-content">
+        {/* Render AddExpenseForm as a side panel when needed */}
         {(showAddForm || editingExpense) && (
           <AddExpenseForm
             onClose={() => {
