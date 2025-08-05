@@ -127,8 +127,8 @@ const ExpenseTable: React.FC<ExpenseTableProps> = ({
   if (loading && expenses.length === 0) {
     return (
       <div className="table-loading-container">
-        <div className="loading-spinner"></div>
-        <p>Loading expenses data...</p>
+        {/* <div className="loading-spinner"></div>
+        <p>Loading expenses data...</p> */}
         <div className="data-list">
           {[1, 2, 3].map((i) => (
             <div key={i} className="skeleton-item">
