@@ -110,54 +110,52 @@ const validateDateRange = (dateStr: string): boolean => {
 };
 
 const customSelectStyles = {
-  control: (base: any, state: any) => ({
-    ...base,
-    background: "rgba(30, 41, 59, 0.5)",
-    borderColor: state.isFocused ? "#60a5fa" : "rgba(148, 163, 184, 0.2)",
-    borderRadius: "8px",
-    padding: "0.2rem",
-    boxShadow: state.isFocused ? "0 0 0 2px rgba(96, 165, 250, 0.2)" : "none",
-    "&:hover": {
-      borderColor: "#60a5fa",
-    },
-    width: "100%", // Ensure the select takes full width of its container
+  control: (provided: any, state: any) => ({
+    ...provided,
+    minHeight: '40px',
+    fontSize: '15px',
+    backgroundColor: '#f8fafc',
+    borderColor: state.isFocused ? '#6366f1' : '#d1d5db',
+    boxShadow: 'none',
+    borderRadius: 8,
+    color: '#0f172a',
+    '&:hover': { borderColor: '#6366f1' },
+    width: '100%'
   }),
-  menu: (base: any) => ({
-    ...base,
-    background: "#1e293b",
-    border: "1px solid rgba(148, 163, 184, 0.2)",
-    borderRadius: "8px",
-    padding: "0.5rem",
-    zIndex: 100, // Ensure dropdown appears above other elements
+  menu: (provided: any) => ({
+    ...provided,
+    fontSize: '15px',
+    borderRadius: 8,
+    backgroundColor: '#f8fafc',
+    color: '#0f172a',
+    zIndex: 100
   }),
-  option: (base: any, state: any) => ({
-    ...base,
-    background: state.isSelected
-      ? "#3b82f6"
+  option: (provided: any, state: any) => ({
+    ...provided,
+    backgroundColor: state.isSelected
+      ? '#6366f1'
       : state.isFocused
-      ? "rgba(59, 130, 246, 0.1)"
-      : "transparent",
-    color: state.isSelected ? "white" : "#f8fafc",
-    borderRadius: "4px",
-    "&:hover": {
-      background: state.isSelected ? "#3b82f6" : "rgba(59, 130, 246, 0.1)",
-    },
+      ? '#e0e7ff'
+      : '#f8fafc',
+    color: state.isSelected ? '#fff' : '#0f172a',
+    fontWeight: state.isSelected ? 600 : 400,
+    cursor: 'pointer',
   }),
-  singleValue: (base: any) => ({
-    ...base,
-    color: "#f8fafc",
+  singleValue: (provided: any) => ({
+    ...provided,
+    color: '#0f172a',
   }),
-  input: (base: any) => ({
-    ...base,
-    color: "#f8fafc",
+  input: (provided: any) => ({
+    ...provided,
+    color: '#0f172a',
   }),
-  placeholder: (base: any) => ({
-    ...base,
-    color: "#94a3b8",
+  placeholder: (provided: any) => ({
+    ...provided,
+    color: '#94a3b8',
   }),
-  container: (base: any) => ({
-    ...base,
-    width: "100%", // Make sure the container takes full width
+  container: (provided: any) => ({
+    ...provided,
+    width: '100%',
   }),
 };
 
@@ -577,7 +575,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
       >
         <div className="side-panel-header">
           <h2 className="side-panel-title">
-            {expense ? "✏️ Edit Expense" : "➕ Add New Expense"}
+            {expense ? "Edit Expense" : "Add New Expense"}
           </h2>
           <button 
             type="button" 
@@ -639,70 +637,69 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
                     className="payment-fields"
                     aria-label={`Payment row ${idx + 1}`}
                   >
-                    <label
-                      htmlFor={`contributor_id_${idx}`}
-                      className="form-label"
-                    >
-                      Contributor
-                    </label>
-                    <Select
-                      id={`contributor_id_${idx}`}
-                      value={
-                        contributors.find(
-                          (c) => c.id.toString() === payment.contributor_id
-                        )
-                          ? {
-                              value: payment.contributor_id,
-                              label: contributors.find(
-                                (c) =>
-                                  c.id.toString() === payment.contributor_id
-                              )?.name,
-                            }
-                          : null
-                      }
-                      onChange={(option: any) =>
-                        handlePaymentChange(
-                          idx,
-                          "contributor_id",
-                          option?.value?.toString() || ""
-                        )
-                      }
-                      options={contributors.map((contributor) => ({
-                        value: contributor.id.toString(),
-                        label: contributor.name,
-                      }))}
-                      styles={customSelectStyles}
-                      placeholder="Contributor"
-                      isSearchable
-                      required
-                      aria-label="Contributor"
-                    />
+                    <div className="payment-field-group">
+                      <label className="payment-field-label">
+                        Contributor
+                      </label>
+                      <Select
+                        id={`contributor_id_${idx}`}
+                        value={
+                          payment.contributor_id
+                            ? {
+                                value: payment.contributor_id,
+                                label: contributors.find(
+                                  (c) =>
+                                    c.id.toString() === payment.contributor_id
+                                )?.name,
+                              }
+                            : null
+                        }
+                        onChange={(option: any) =>
+                          handlePaymentChange(
+                            idx,
+                            "contributor_id",
+                            option?.value?.toString() || ""
+                          )
+                        }
+                        options={contributors.map((contributor) => ({
+                          value: contributor.id.toString(),
+                          label: contributor.name,
+                        }))}
+                        styles={customSelectStyles}
+                        placeholder="Select contributor"
+                        isSearchable
+                        required
+                        classNamePrefix="react-select"
+                      />
+                    </div>
+                    
                     <div className="payment-fields-grid">
-                      <div>
-                        <label htmlFor={`amount_${idx}`} className="form-label">
+                      <div className="payment-field-group">
+                        <label className="payment-field-label">
                           Amount (₹)
                         </label>
                         <input
                           type="number"
                           min="0"
                           step="0.01"
-                          id={`amount_${idx}`}
-                          placeholder="Amount (₹)"
+                          placeholder="0.00"
                           value={payment.amount}
                           onChange={(e) =>
                             handlePaymentChange(idx, "amount", e.target.value)
                           }
                           required
                           className="form-input"
-                          aria-label="Amount"
                           inputMode="decimal"
                         />
+                        <span className="form-helper">
+                          {payment.amount && !isNaN(Number(payment.amount))
+                            ? numberToWords(payment.amount)
+                            : ""}
+                        </span>
                       </div>
-                      <div>
-                        <label
-                          htmlFor={`payment_mode_${idx}`}
-                          className="form-label"
-                        >
+                      
+                      <div className="payment-field-group">
+                        <label className="payment-field-label">
                           Payment Mode
                         </label>
                         <Select
@@ -728,60 +725,48 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
                             { value: "Payment Due", label: "Payment Due" },
                           ]}
                           styles={customSelectStyles}
-                          placeholder="Mode"
+                          placeholder="Select mode"
                           required
-                          aria-label="Payment Mode"
+                          classNamePrefix="react-select"
                         />
                       </div>
                     </div>
-                    <label
-                      htmlFor={`payment_date_${idx}`}
-                      className="form-label"
-                    >
-                      Payment Date
-                    </label>
-                    <input
-                      type="text"
-                      id={`payment_date_${idx}`}
-                      placeholder="DD/MM/YYYY"
-                      pattern="(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/(20[2-3][0-9])"
-                      value={payment.payment_date || ""}
-                      onChange={(e) =>
-                        handlePaymentChange(
-                          idx,
-                          "payment_date",
-                          e.target.value
-                        )
-                      }
-                      className="form-input"
-                      aria-label="Payment Date"
-                      inputMode="numeric"
-                      title={`Enter date between ${MIN_DATE} and ${MAX_DATE} in DD/MM/YYYY format (day/month/year)`}
-                      maxLength={10}
-                    />
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "0.5em",
-                        marginTop: "0.2em",
-                      }}
-                    >
+                    
+                    <div className="payment-field-group">
+                      <label className="payment-field-label">
+                        Payment Date
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="DD/MM/YYYY"
+                        pattern="(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/(20[2-3][0-9])"
+                        value={payment.payment_date || ""}
+                        onChange={(e) =>
+                          handlePaymentChange(
+                            idx,
+                            "payment_date",
+                            e.target.value
+                          )
+                        }
+                        className="form-input"
+                        aria-label="Payment Date"
+                        inputMode="numeric"
+                        title={`Enter date between ${MIN_DATE} and ${MAX_DATE} in DD/MM/YYYY format (day/month/year)`}
+                        maxLength={10}
+                      />
+                    </div>
+                    
+                    <div style={{ textAlign: "right", marginTop: "8px" }}>
                       {payments.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removePaymentRow(idx)}
                           className="remove-payment-btn"
-                          aria-label="Remove payment row"
+                          aria-label="Remove payment"
                         >
                           ×
                         </button>
                       )}
-                      <span className="form-helper">
-                        {payment.amount && !isNaN(Number(payment.amount))
-                          ? numberToWords(payment.amount)
-                          : ""}
-                      </span>
                     </div>
                   </div>
                 ))}
@@ -790,9 +775,9 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
                 type="button"
                 onClick={addPaymentRow}
                 className="add-payment-btn"
-                aria-label="Add payment row"
+                aria-label="Add payment"
               >
-                + Add Payment
+                Add Payment
               </button>
               {formData.total_amount &&
                 !isNaN(Number(formData.total_amount)) && (
@@ -804,7 +789,10 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
                         (sum, p) => sum + (parseFloat(p.amount) || 0),
                         0
                       )
-                    ).toFixed(2)}
+                    ).toLocaleString('en-IN', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2
+                    })}
                   </div>
                 )}
             </fieldset>
@@ -940,21 +928,21 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
             </div>
           </section>
           {error && (
-            <div className="error-message mobile-error-message" role="alert">
+            <div className="error-message" role="alert">
               {error}
             </div>
           )}
-          <div className="form-actions mobile-form-actions">
+          <div className="form-actions">
             <button
               type="button"
               onClick={onClose}
-              className="cancel-button mobile-cancel-btn"
+              className="cancel-button"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="submit-button mobile-submit-btn"
+              className="submit-button"
               disabled={loading}
               aria-busy={loading}
             >
