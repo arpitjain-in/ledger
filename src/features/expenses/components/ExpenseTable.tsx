@@ -79,7 +79,7 @@ const ExpenseTable: React.FC<ExpenseTableProps> = ({
     [id: string]: string;
   }>({});
 
-  // We don't need to filter here because filteredExpenses in the parent component 
+  // We don't need to filter here because filteredExpenses in the parent component
   // already includes filtering for pending dues when showOnlyDueExpenses is true
   // Using the expenses directly to avoid double filtering
   const displayedExpenses = expenses;
@@ -187,19 +187,22 @@ const ExpenseTable: React.FC<ExpenseTableProps> = ({
                 >
                   <td data-label="Date">{formatDate(expense.date)}</td>
                   <td data-label="Amount" className="table-amount">
-                    {formatAmount(expense.total_amount)}
-                    {typeof expense.pendingDue === "number" &&
-                      expense.pendingDue > 0 && (
-                        <span
-                          style={{
-                            color: "#ef4444",
-                            fontSize: "0.95em",
-                            marginLeft: "0.3em",
-                          }}
-                        >
-                          ({formatAmount(expense.pendingDue)} due)
-                        </span>
-                      )}
+                    <div style={{ display: "flex", flexDirection: "column" }}>
+                      <div>{formatAmount(expense.total_amount)}</div>
+                      {typeof expense.pendingDue === "number" &&
+                        expense.pendingDue > 0 && (
+                          <div
+                            style={{
+                              color: "#ef4444",
+                              fontSize: "0.95em",
+                              marginTop: "0.3em",
+                              alignSelf: "flex-start",
+                            }}
+                          >
+                            ({formatAmount(expense.pendingDue)}) due
+                          </div>
+                        )}
+                    </div>
                   </td>
                   <td data-label="Paid To">{expense.paid_to}</td>
                   <td data-label="Category">{expense.category}</td>

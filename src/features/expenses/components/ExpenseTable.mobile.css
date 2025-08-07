@@ -14,4 +14,8 @@
     padding-top: 0.5em;
     padding-bottom: 0.5em;
   }
+
+  .table-amount {
+    padding-bottom: 0.75rem !important;
+  }
 }

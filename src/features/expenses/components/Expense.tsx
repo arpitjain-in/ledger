@@ -316,7 +316,7 @@ const ExpensePage: React.FC = () => {
               (typeof expense.total_amount === "number"
                 ? expense.total_amount
                 : parseFloat(expense.total_amount as any)) -
-              (paymentsMap[expense.id] || expense.total_amount),
+              (Object.prototype.hasOwnProperty.call(paymentsMap, expense.id) ? paymentsMap[expense.id] : 0),
           })
         );
 

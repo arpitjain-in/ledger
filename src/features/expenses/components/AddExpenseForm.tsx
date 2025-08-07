@@ -261,7 +261,6 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
   onSuccess,
   expense,
 }) => {
-  console.log({ expense });
   const { user } = useAuth();
   const [contributors, setContributors] = useState<Contributor[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -427,7 +426,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
       }
       setError(null);
     }
-
+    
     setPayments((prev) =>
       prev.map((p, i) => (i === idx ? { ...p, [field]: value } : p))
     );
@@ -531,10 +530,9 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
         remark: formData.remark,
         created_by: user?.email,
         total_amount: parseFloat(formData.total_amount),
-        paid_by_id: 1,
-        payment_mode: "Cash", // Assuming user ID is available
+        // paid_by_id: 1,
+        // payment_mode: "Cash", // Assuming user ID is available
       };
-
       let expenseId = expense?.id;
       if (expenseId) {
         // Update expense
@@ -742,7 +740,6 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
                             options={[
                               { value: "Cash", label: "Cash" },
                               { value: "Bank", label: "Bank" },
-                              { value: "Payment Due", label: "Payment Due" },
                             ]}
                             styles={customSelectStyles}
                             placeholder="Select mode"
