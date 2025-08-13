@@ -1,0 +1,81 @@
+.add-plot-form {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 500px;
+  margin: 1rem auto;
+}
+
+.add-plot-form h2 {
+  margin-bottom: 1.5rem;
+  color: #2d3748;
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.add-plot-form form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.add-plot-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.add-plot-form label {
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.add-plot-form input {
+  padding: 0.75rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 1rem;
+  width: 100%;
+}
+
+.add-plot-form .error-message {
+  background-color: #fee2e2;
+  color: #dc2626;
+  padding: 0.75rem;
+  border-radius: 6px;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.add-plot-form .success-message {
+  background-color: #dcfce7;
+  color: #16a34a;
+  padding: 0.75rem;
+  border-radius: 6px;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+
+.add-plot-form .submit-button {
+  padding: 0.75rem 1rem;
+  background: #6366f1;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.2s;
+  margin-top: 1rem;
+}
+
+.add-plot-form .submit-button:hover:not(:disabled) {
+  background: #4f46e5;
+}
+
+.add-plot-form .submit-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}

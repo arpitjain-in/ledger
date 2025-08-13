@@ -1,0 +1,211 @@
+import React, { useState, useEffect } from "react";
+import CreateCustomerForm, { Customer } from "./CreateCustomerForm";
+import PlotList, { Plot } from "./PlotList";
+import PlotAllocation from "./PlotAllocation";
+import { useNavigate } from "react-router-dom";
+import "@/shared/styles/PageStyles.css";
+import { supabase } from "../../../core/supabaseClient";
+
+const Inventory: React.FC = () => {
+  const navigate = useNavigate();
+
+  // State for customers
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [plots, setPlots] = useState<Plot[]>([]);
+  const [activeTab, setActiveTab] = useState<'customer' | 'plots' | 'allocation'>("customer");
+
+  // Fetch available plots on component mount
+  useEffect(() => {
+    async function fetchPlots() {
+      try {
+        // Fetch plots from database
+        const { data, error } = await supabase
+          .from('plots')
+          .select('*');
+
+        if (error) {
+          console.error('Error fetching plots:', error);
+        } else if (data) {
+          const formattedPlots: Plot[] = data.map(plot => ({
+            id: plot.id,
+            number: plot.plotnumber || plot.number || '',
+            size: plot.size || '',
+            allocatedTo: ''
+          }));
+          setPlots(formattedPlots);
+        }
+      } catch (error) {
+        console.error('Error in fetchPlots:', error);
+      }
+    }
+
+    fetchPlots();
+  }, []);
+
+  // Handlers
+  const handleCustomerCreated = (customer: Customer) => {
+    setCustomers((prev) => [...prev, customer]);
+  };
+
+  const handleAllocate = async (customerId: string, plotIds: string[]) => {
+    try {
+      // Update plot allocations in the database
+      for (const plotId of plotIds) {
+        // Create a new allocation record
+        const { error } = await supabase
+          .from('plotallocations')
+          .insert({
+            customerid: customerId,
+            plotid: plotId,
+            allocationdate: new Date().toISOString(),
+          });
+        
+        if (error) {
+          console.error('Error creating plot allocation:', error);
+        }
+      }
+      
+      // Update local state to reflect changes
+      setPlots((prev) =>
+        prev.map((plot) =>
+          plotIds.includes(plot.id)
+            ? { ...plot, allocatedTo: customers.find((c) => c.customerid === customerId)?.fullname || 'Unknown' }
+            : plot
+        )
+      );
+    } catch (error) {
+      console.error('Error in handleAllocate:', error);
+    }
+  };
+
+  // Add payment for a plot
+  const handleAddPayment = async (plotId: string) => {
+    try {
+      // Find the allocation ID for this plot
+      const { data: allocations, error: allocationError } = await supabase
+        .from('plotallocations')
+        .select('*')
+        .eq('plotid', plotId)
+        .single();
+
+      if (allocationError) {
+        console.error('Error finding allocation for payment:', allocationError);
+        return;
+      }
+
+      // Create a new payment record
+      const { error: paymentError } = await supabase
+        .from('payments')
+        .insert({
+          allocationid: allocations.id,
+          customerid: allocations.customerid,
+          amount: 10000, // Default amount
+          payment_date: new Date().toISOString(),
+          paymentmethod: 'Cash', // Default payment method
+        });
+
+      if (paymentError) {
+        console.error('Error creating payment:', paymentError);
+      }
+    } catch (error) {
+      console.error('Error in handleAddPayment:', error);
+    }
+  };
+
+  return (
+    <div className="page-container">
+      <div className="page-header">
+        <h1>Inventory Management</h1>
+        <button onClick={() => navigate("/dashboard")} className="back-button">
+          Back to Dashboard
+        </button>
+      </div>
+      <div className="page-content">
+        <div className="tab-container">
+          <div className="tab-buttons">
+            <button
+              className={`tab-button ${activeTab === 'customer' ? 'active' : ''}`}
+              onClick={() => setActiveTab('customer')}
+            >
+              Create Customer
+            </button>
+            <button
+              className={`tab-button ${activeTab === 'plots' ? 'active' : ''}`}
+              onClick={() => setActiveTab('plots')}
+            >
+              Plots List
+            </button>
+            <button
+              className={`tab-button ${activeTab === 'allocation' ? 'active' : ''}`}
+              onClick={() => setActiveTab('allocation')}
+              disabled={customers.length === 0 || plots.filter(p => !p.allocatedTo).length === 0}
+            >
+              Plot Allocation
+            </button>
+          </div>
+          <div className="tab-content">
+            <div className={activeTab === 'customer' ? 'active' : ''}>
+              {activeTab === 'customer' && (
+                <>
+                  <CreateCustomerForm onCustomerCreated={handleCustomerCreated} />
+                </>
+              )}
+            </div>
+            <div className={activeTab === 'plots' ? 'active' : ''}>
+              {activeTab === 'plots' && (
+                <PlotList onAddPayment={handleAddPayment} />
+              )}
+            </div>
+            <div className={activeTab === 'allocation' ? 'active' : ''}>
+              {activeTab === 'allocation' && (
+                <PlotAllocation
+                  customers={customers}
+                  plots={plots}
+                  onAllocate={handleAllocate}
+                  onClose={() => setActiveTab('plots')}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+      <style>{`
+        .tab-container {
+          margin-bottom: 24px;
+        }
+        .tab-buttons {
+          display: flex;
+          gap: 8px;
+          margin-bottom: 0;
+        }
+        .tab-button {
+          padding: 8px 20px;
+          border: none;
+          background: #f0f0f0;
+          cursor: pointer;
+          border-radius: 6px 6px 0 0;
+          font-weight: 500;
+          font-size: 16px;
+          transition: background 0.2s, color 0.2s;
+        }
+        .tab-button.active {
+          background: #fff;
+          border-bottom: 2px solid #1976d2;
+          color: #1976d2;
+        }
+        .tab-button:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+        .tab-content > div {
+          display: none;
+        }
+        .tab-content > .active {
+          display: block;
+        }
+      `}</style>
+    </div>
+  );
+};
+
+export default Inventory;

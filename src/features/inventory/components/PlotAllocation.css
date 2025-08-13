@@ -1,0 +1,127 @@
+.plot-allocation-modal {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.plot-allocation-modal .modal-content {
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px 0 #e0e7ef;
+  padding: 24px;
+  position: relative;
+}
+
+.plot-allocation-modal .close-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.plot-allocation-modal h2 {
+  font-size: 22px;
+  color: #6366f1;
+  font-weight: 700;
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.plot-allocation-modal .form-row {
+  margin-bottom: 12px;
+}
+
+.plot-allocation-modal label {
+  color: #6366f1;
+  font-weight: 600;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.plot-allocation-modal select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  background: #f8fafc;
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.plot-allocation-modal .plots-container {
+  background: #f8fafc;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 12px 10px;
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.plot-allocation-modal .plot-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: #0f172a;
+  cursor: pointer;
+}
+
+.plot-allocation-modal .plot-checkbox input[type="checkbox"] {
+  accent-color: #6366f1;
+  width: 18px;
+  height: 18px;
+}
+
+.plot-allocation-modal .plot-name {
+  font-weight: 500;
+}
+
+.plot-allocation-modal .plot-size {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.plot-allocation-modal .plot-price {
+  color: #047857;
+  font-weight: 600;
+  margin-left: 6px;
+  font-size: 14px;
+}
+
+.plot-allocation-modal .error-message {
+  padding: 10px;
+  background-color: #FEE2E2;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  color: #DC2626;
+}
+
+.plot-allocation-modal .submit-button {
+  background: #6366f1;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 0;
+  width: 100%;
+  font-weight: 700;
+  font-size: 16px;
+  box-shadow: 0 1px 4px 0 #e0e7ef;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.plot-allocation-modal .submit-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.plot-allocation-modal .submit-button:hover:not(:disabled) {
+  background: #4f46e5;
+}

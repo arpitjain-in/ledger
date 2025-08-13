@@ -1,0 +1,60 @@
+.customer-card {
+  background-color: #f8fafc;
+  border-radius: 10px;
+  padding: 16px;
+  transition: all 0.2s ease-in-out;
+  border: 1px solid #e2e8f0;
+}
+
+.customer-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  background-color: #f0f7ff;
+}
+
+.customer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+@media (max-width: 600px) {
+  .customer-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+.payment-edit-button,
+.payment-delete-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.7;
+  transition: all 0.2s ease;
+}
+
+.payment-edit-button {
+  color: #3b82f6;
+}
+
+.payment-edit-button:hover {
+  background-color: #e0f2fe;
+  opacity: 1;
+}
+
+.payment-delete-button {
+  color: #ef4444;
+}
+
+.payment-delete-button:hover {
+  background-color: #fee2e2;
+  opacity: 1;
+}

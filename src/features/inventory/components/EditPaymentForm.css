@@ -1,0 +1,113 @@
+.edit-payment-form {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  border: 1px solid #e2e8f0;
+}
+
+.edit-payment-form h3 {
+  margin-top: 0;
+  margin-bottom: 16px;
+  color: #1e293b;
+}
+
+.edit-payment-form .form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.edit-payment-form .form-field {
+  margin-bottom: 12px;
+}
+
+.edit-payment-form label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #475569;
+}
+
+.edit-payment-form input,
+.edit-payment-form select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  font-size: 15px;
+}
+
+.edit-payment-form .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+  gap: 12px;
+}
+
+.edit-payment-form .cancel-button {
+  padding: 8px 16px;
+  background-color: #f1f5f9;
+  color: #475569;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.edit-payment-form .save-button {
+  padding: 8px 20px;
+  background-color: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.edit-payment-form .save-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.edit-payment-form .error-message {
+  padding: 10px;
+  background-color: #fee2e2;
+  border-radius: 6px;
+  color: #b91c1c;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.edit-payment-form .success-message {
+  padding: 10px;
+  background-color: #dcfce7;
+  border-radius: 6px;
+  color: #15803d;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.payment-edit-button {
+  background: none;
+  border: none;
+  color: #3b82f6;
+  cursor: pointer;
+  padding: 2px 6px;
+  margin-left: 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.payment-edit-button:hover {
+  background-color: #e0f2fe;
+}

@@ -1,0 +1,172 @@
+/* Mobile-specific styles for PlotList component */
+@media (max-width: 768px) {
+  /* Card view for mobile */
+  .plot-table.responsive-table {
+    display: block;
+    border: none;
+    background: transparent;
+  }
+  
+  .plot-table.responsive-table thead {
+    display: none; /* Hide the table headers on mobile */
+  }
+  
+  .plot-table.responsive-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+  }
+  
+  .plot-table.responsive-table tr {
+    display: flex;
+    flex-direction: column;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    padding: 16px 12px 12px; /* Increase top padding */
+    margin-bottom: 8px;
+    position: relative;
+    overflow: hidden; /* Ensure the status badge doesn't overflow */
+  }
+  
+  .plot-table.responsive-table td {
+    display: flex;
+    padding: 8px 0;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.9rem;
+  }
+  
+  .plot-table.responsive-table td:last-child {
+    border-bottom: none;
+  }
+  
+  /* Add labels for each data point */
+  .plot-table.responsive-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    padding-right: 8px;
+    color: #4b5563;
+    flex: 1;
+    min-width: 120px;
+  }
+  
+  /* Ensure action button is centered */
+  .plot-table.responsive-table td:last-child {
+    justify-content: center;
+    margin-top: 8px;
+  }
+  
+  .plot-table.responsive-table td:last-child::before {
+    display: none;
+  }
+  
+  /* Adjust price container for mobile */
+  .plot-table.responsive-table .price-container {
+    flex-direction: row;
+    justify-content: flex-end;
+    flex: 2;
+    flex-wrap: wrap;
+  }
+  
+  /* Payment info adjustments */
+  .plot-table.responsive-table .payment-info {
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: 12px;
+    flex: 2;
+  }
+  
+  /* Make the action button full width */
+  .plot-table.responsive-table .action-button {
+    width: 100%;
+    max-width: none;
+    padding: 8px 12px;
+    font-size: 0.95rem !important;
+  }
+  
+  /* Status badge positioning */
+  .plot-table.responsive-table .status-cell {
+    display: none; /* Hide the status column on mobile */
+  }
+  
+  .plot-table.responsive-table .status-badge-mobile {
+    display: block;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+  }
+  
+  .plot-table.responsive-table .status-badge-mobile .allocated-status,
+  .plot-table.responsive-table .status-badge-mobile .available-status {
+    border-radius: 4px;
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    opacity: 0.9;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+  
+  /* Adjust plot number to be more prominent and add space for status badge */
+  .plot-table.responsive-table td[data-label="Plot Number"] {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1e293b;
+    border-bottom: none;
+    padding-bottom: 0;
+    padding-right: 75px; /* Add space for the status badge */
+    position: relative;
+  }
+  
+  /* Filters adjustment for mobile */
+  .plot-list-filters {
+    flex-direction: column;
+  }
+  
+  .plot-list-filters input,
+  .plot-list-filters select {
+    width: 100%;
+  }
+  
+  /* Modal adjustments for mobile */
+  .price-edit-modal {
+    width: 90%;
+    padding: 16px;
+  }
+}
+
+/* Even smaller screens */
+@media (max-width: 380px) {
+  .plot-table.responsive-table td::before {
+    min-width: 90px;
+  }
+  
+  .plot-table.responsive-table .payment-info {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  
+  .plot-table.responsive-table tr {
+    padding: 10px;
+  }
+  
+  .plot-table.responsive-table td {
+    padding: 6px 0;
+  }
+  
+  /* Make the background colors more subtle on small screens */
+  .plot-table.responsive-table tr.allocated-row {
+    border-left: 3px solid #ef4444;
+  }
+  
+  .plot-table.responsive-table tr.available-row {
+    border-left: 3px solid #10b981;
+  }
+  
+  .plot-table.responsive-table tr.sold-row {
+    border-left: 3px solid #4f46e5;
+  }
+}
