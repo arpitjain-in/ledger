@@ -772,10 +772,6 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
         </div>
       ) : (
         <>
-          <div className="debug-info">
-            <p>Debug Info: {plots.length} plots loaded, {payments.length} payments processed</p>
-            {plots.length === 0 && <p><strong>Warning:</strong> No plots found in database. Check your connection and data.</p>}
-          </div>
           <table className="plot-table responsive-table">
             <thead>
               <tr>

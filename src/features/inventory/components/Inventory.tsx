@@ -5,6 +5,7 @@ import PlotAllocation from "./PlotAllocation";
 import AddPlotForm from "./AddPlotForm";
 import { useNavigate } from "react-router-dom";
 import "@/shared/styles/PageStyles.css";
+import "./Inventory.css";
 import { supabase } from "../../../core/supabaseClient";
 import { Plot } from "../types";
 
@@ -272,19 +273,17 @@ const Inventory: React.FC = () => {
               </button>
             </div>
             <div className="tab-content">
-              <div className={activeTab === 'customer' ? 'active' : ''}>
+              <div className={`${activeTab === 'customer' ? 'active' : ''}`}>
                 {activeTab === 'customer' && (
-                  <>
-                    <CreateCustomerForm onCustomerCreated={handleCustomerCreated} />
-                  </>
+                  <CreateCustomerForm onCustomerCreated={handleCustomerCreated} />
                 )}
               </div>
-              <div className={activeTab === 'add-plot' ? 'active' : ''}>
+              <div className={`${activeTab === 'add-plot' ? 'active' : ''}`}>
                 {activeTab === 'add-plot' && (
                   <AddPlotForm onPlotAdded={handlePlotAdded} />
                 )}
               </div>
-              <div className={activeTab === 'plots' ? 'active' : ''}>
+              <div className={`${activeTab === 'plots' ? 'active' : ''}`}>
                 {activeTab === 'plots' && (
                   <PlotList 
                     plots={plots}
@@ -292,7 +291,7 @@ const Inventory: React.FC = () => {
                   />
                 )}
               </div>
-              <div className={activeTab === 'allocation' ? 'active' : ''}>
+              <div className={`${activeTab === 'allocation' ? 'active' : ''}`}>
                 {activeTab === 'allocation' && (
                   <PlotAllocation
                     customers={customers}
@@ -306,41 +305,6 @@ const Inventory: React.FC = () => {
           </div>
         )}
       </div>
-      <style>{`
-        .tab-container {
-          margin-bottom: 24px;
-        }
-        .tab-buttons {
-          display: flex;
-          gap: 8px;
-          margin-bottom: 0;
-        }
-        .tab-button {
-          padding: 8px 20px;
-          border: none;
-          background: #f0f0f0;
-          cursor: pointer;
-          border-radius: 6px 6px 0 0;
-          font-weight: 500;
-          font-size: 16px;
-          transition: background 0.2s, color 0.2s;
-        }
-        .tab-button.active {
-          background: #fff;
-          border-bottom: 2px solid #1976d2;
-          color: #1976d2;
-        }
-        .tab-button:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-        .tab-content > div {
-          display: none;
-        }
-        .tab-content > .active {
-          display: block;
-        }
-      `}</style>
     </div>
   );
 };
