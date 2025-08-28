@@ -767,7 +767,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
                           }
                           className="form-input"
                           aria-label="Payment Date"
-                          inputMode="numeric"
+                          inputMode="text"
                           title={`Enter date between ${MIN_DATE} and ${MAX_DATE} in DD/MM/YYYY format (day/month/year)`}
                           maxLength={10}
                         />
@@ -832,7 +832,7 @@ const AddExpenseForm: React.FC<AddExpenseFormProps> = ({
                   pattern="(0[1-9]|[12][0-9]|3[01])\/(0[1-9]|1[0-2])\/(20[2-3][0-9])"
                   title={`Enter date between ${MIN_DATE} and ${MAX_DATE} in DD/MM/YYYY format (day/month/year)`}
                   className="form-input"
-                  inputMode="numeric"
+                  inputMode="text"
                   aria-label="Date"
                   maxLength={10}
                 />
