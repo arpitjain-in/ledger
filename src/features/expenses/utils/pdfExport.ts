@@ -10,6 +10,9 @@ export const exportExpensesToPDF = async (
     totalAmount: number;
     cashExpenses: number;
     bankExpenses: number;
+    formattedTotalAmount: string;
+    formattedCashExpenses: string;
+    formattedBankExpenses: string;
   },
   dateRange?: { startDate: Date; endDate: Date },
   user?: User | null,
@@ -79,9 +82,9 @@ export const exportExpensesToPDF = async (
   pdf.setFontSize(10);
   pdf.setTextColor(0, 0, 0);
   pdf.setFont("helvetica", "normal");
-  pdf.text(`Total Amount: ${filteredTotals.totalAmount.toFixed(2)}`, 14, 60);
-  pdf.text(`Cash Expenses: ${filteredTotals.cashExpenses.toFixed(2)}`, 14, 65);
-  pdf.text(`Bank Expenses: ${filteredTotals.bankExpenses.toFixed(2)}`, 14, 70);
+  pdf.text(`Total Amount: ${filteredTotals.formattedTotalAmount}`, 14, 60);
+  pdf.text(`Cash Expenses: ${filteredTotals.formattedCashExpenses}`, 14, 65);
+  pdf.text(`Bank Expenses: ${filteredTotals.formattedBankExpenses}`, 14, 70);
 
   // Create table with conditional columns
   autoTable(pdf, {

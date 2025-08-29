@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useReportDropdownOptions } from "./useReportDropdownOptions";
@@ -17,7 +16,7 @@ const selectStyles = {
     boxShadow: "none",
     borderRadius: 8,
     color: "#0f172a",
-    ':hover': { borderColor: "#6366f1" },
+    ":hover": { borderColor: "#6366f1" },
   }),
   menu: (provided: any) => ({
     ...provided,
@@ -45,7 +44,8 @@ const selectStyles = {
 
 const Report = () => {
   const navigate = useNavigate();
-  const { contributors, vendors, categories, paymentModes } = useReportDropdownOptions();
+  const { contributors, vendors, categories, paymentModes } =
+    useReportDropdownOptions();
   const [form, setForm] = useState({
     contributor: "all",
     paidTo: "all",
@@ -72,14 +72,9 @@ const Report = () => {
     setError("");
     try {
       // Build Supabase query with filters
-      let query = supabase
-        .from(TABLES.EXPENSE)
-        .select(`*, contributor:ContributorTable(id, name)`); // use correct relation name
+      let query = supabase.from(TABLES.EXPENSE).select("*");
 
-      // Use the correct column name for contributor filter (try 'paid_by_id')
-      if (form.contributor !== "all") {
-        query = query.eq("paid_by_id", form.contributor);
-      }
+      // Apply filters
       if (form.paidTo !== "all") {
         query = query.eq("paid_to", form.paidTo);
       }
@@ -96,23 +91,139 @@ const Report = () => {
         query = query.lte("date", form.dateTo.split("/").reverse().join("-"));
       }
 
+      // Filter by contributor if selected
+      let filteredExpenseIds: number[] | null = null;
+
+      if (form.contributor !== "all") {
+        const { data: paymentData, error: paymentError } = await supabase
+          .from(TABLES.EXPENSE_PAYMENT)
+          .select("expense_id")
+          .eq("contributor_id", form.contributor);
+
+        if (paymentError) throw paymentError;
+
+        if (paymentData && paymentData.length > 0) {
+          filteredExpenseIds = paymentData.map((payment) => payment.expense_id);
+          query = query.in("id", filteredExpenseIds);
+        } else {
+          // No expenses found for this contributor, return empty result
+          setExpenses([]);
+          setLoading(false);
+          return;
+        }
+      }
+
       const { data, error } = await query.order("date", { ascending: false });
       if (error) throw error;
-      const expenses = data || [];
+
+      // Only keep valid Expense objects
+      const validExpenses = (Array.isArray(data) ? data : []).filter(
+        (expense) =>
+          typeof expense === "object" &&
+          expense !== null &&
+          !("error" in expense) &&
+          "id" in expense &&
+          "date" in expense &&
+          "category" in expense &&
+          "paid_to" in expense &&
+          "payment_mode" in expense &&
+          "total_amount" in expense
+      );
+
+      // Fetch all payments for these expenses in one efficient query
+      const expenseIds = validExpenses.map((e) => e.id);
+      let paymentsMap: Record<number, number> = {};
+
+      if (expenseIds.length > 0) {
+        const { data: paymentsData, error: paymentsError } = await supabase
+          .from(TABLES.EXPENSE_PAYMENT)
+          .select(
+            "expense_id, amount, contributor_id, ContributorTable(id, name)"
+          )
+          .in("expense_id", expenseIds);
+
+        if (paymentsError) throw paymentsError;
+
+        if (paymentsData && Array.isArray(paymentsData)) {
+          // Group payments by expense_id and sum the amounts
+          paymentsMap = paymentsData.reduce(
+            (acc: Record<number, number>, p: any) => {
+              if (!acc[p.expense_id]) acc[p.expense_id] = 0;
+              acc[p.expense_id] += typeof p.amount === "number" ? p.amount : 0;
+              return acc;
+            },
+            {}
+          );
+
+          // Add contributor information to each expense
+          validExpenses.forEach((expense) => {
+            expense.contributors = paymentsData
+              .filter((payment) => payment.expense_id === expense.id)
+              .map((payment) => payment.ContributorTable);
+          });
+        }
+      }
+
+      // Add pendingDue property to each expense
+      const expensesWithDue = validExpenses.map((expense) => ({
+        ...expense,
+        pendingDue:
+          (typeof expense.total_amount === "number"
+            ? expense.total_amount
+            : parseFloat(expense.total_amount as any)) -
+          (Object.prototype.hasOwnProperty.call(paymentsMap, expense.id)
+            ? paymentsMap[expense.id]
+            : 0),
+      }));
 
       // Calculate totals for the PDF
-      const filteredTotals = {
-        totalAmount: expenses.reduce((sum: number, e: any) => sum + (e.amount || 0), 0),
-        cashExpenses: expenses.filter((e: any) => e.payment_mode === "Cash").reduce((sum: number, e: any) => sum + (e.amount || 0), 0),
-        bankExpenses: expenses.filter((e: any) => e.payment_mode !== "Cash").reduce((sum: number, e: any) => sum + (e.amount || 0), 0),
+      const totalAmount = expensesWithDue.reduce(
+        (sum: number, e: any) => sum + (parseFloat(e.total_amount) || 0),
+        0
+      );
+      const cashExpenses = expensesWithDue
+        .filter((e: any) => e.payment_mode === "Cash")
+        .reduce(
+          (sum: number, e: any) => sum + (parseFloat(e.total_amount) || 0),
+          0
+        );
+      const bankExpenses = expensesWithDue
+        .filter((e: any) => e.payment_mode === "Bank")
+        .reduce(
+          (sum: number, e: any) => sum + (parseFloat(e.total_amount) || 0),
+          0
+        );
+
+      // Format currency with the Indian numbering system (e.g., 1,00,000 instead of 100,000)
+      const formatCurrency = (amount: number): string => {
+        return amount.toLocaleString("en-IN", {
+          maximumFractionDigits: 2,
+          minimumFractionDigits: 2,
+        });
       };
-      // Map contributor for PDF export to match expected structure
-      const mappedExpenses = expenses.map((exp: any) => ({
-        ...exp,
-        contributors: exp.contributor || null,
+
+      const filteredTotals = {
+        totalAmount,
+        cashExpenses,
+        bankExpenses,
+        // Add formatted versions for display
+        formattedTotalAmount: formatCurrency(totalAmount),
+        formattedCashExpenses: formatCurrency(cashExpenses),
+        formattedBankExpenses: formatCurrency(bankExpenses),
+      };
+
+      // Format expenses total_amount for PDF export
+      const formattedExpenses = expensesWithDue.map((expense) => ({
+        ...expense,
+        // Make sure total_amount is a number for the PDF export
+        total_amount:
+          typeof expense.total_amount === "string"
+            ? parseFloat(expense.total_amount)
+            : expense.total_amount,
       }));
-      await exportExpensesToPDF(mappedExpenses, filteredTotals);
-      setExpenses(expenses);
+
+      await exportExpensesToPDF(formattedExpenses, filteredTotals);
+      setExpenses(expensesWithDue);
     } catch (err: any) {
       setError("Failed to generate PDF");
     } finally {
@@ -121,9 +232,24 @@ const Report = () => {
   };
 
   return (
-    <div className="report-page" style={{ maxWidth: 480, margin: "0 auto", padding: 24 }}>
-      <div className="page-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
-        <h1 style={{ fontSize: 24, color: "#6366f1", fontWeight: 700, margin: 0 }}>Report</h1>
+    <div
+      className="report-page"
+      style={{ maxWidth: 480, margin: "0 auto", padding: 24 }}
+    >
+      <div
+        className="page-header"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          marginBottom: 28,
+        }}
+      >
+        <h1
+          style={{ fontSize: 24, color: "#6366f1", fontWeight: 700, margin: 0 }}
+        >
+          Report
+        </h1>
         <button
           onClick={() => navigate(-1)}
           className="back-button"
@@ -155,7 +281,16 @@ const Report = () => {
         }}
       >
         <div className="form-row" style={{ marginBottom: 18 }}>
-          <label style={{ color: "#6366f1", fontWeight: 600, marginBottom: 6, display: "block" }}>Contributor:</label>
+          <label
+            style={{
+              color: "#6366f1",
+              fontWeight: 600,
+              marginBottom: 6,
+              display: "block",
+            }}
+          >
+            Contributor:
+          </label>
           <Select
             name="contributor"
             value={
@@ -164,7 +299,9 @@ const Report = () => {
                 : contributors.find((c: any) => c.id === form.contributor)
                 ? {
                     value: form.contributor,
-                    label: contributors.find((c: any) => c.id === form.contributor)?.name,
+                    label: contributors.find(
+                      (c: any) => c.id === form.contributor
+                    )?.name,
                   }
                 : null
             }
@@ -182,7 +319,16 @@ const Report = () => {
           />
         </div>
         <div className="form-row" style={{ marginBottom: 18 }}>
-          <label style={{ color: "#6366f1", fontWeight: 600, marginBottom: 6, display: "block" }}>Paid To:</label>
+          <label
+            style={{
+              color: "#6366f1",
+              fontWeight: 600,
+              marginBottom: 6,
+              display: "block",
+            }}
+          >
+            Paid To:
+          </label>
           <Select
             name="paidTo"
             value={
@@ -206,7 +352,16 @@ const Report = () => {
           />
         </div>
         <div className="form-row" style={{ marginBottom: 18 }}>
-          <label style={{ color: "#6366f1", fontWeight: 600, marginBottom: 6, display: "block" }}>Date Range:</label>
+          <label
+            style={{
+              color: "#6366f1",
+              fontWeight: 600,
+              marginBottom: 6,
+              display: "block",
+            }}
+          >
+            Date Range:
+          </label>
           <div style={{ display: "flex", gap: 8, width: "100%" }}>
             <input
               type="text"
@@ -231,7 +386,11 @@ const Report = () => {
                 color: "#0f172a",
               }}
             />
-            <span style={{ color: "#94a3b8", alignSelf: "center", minWidth: 18 }}>to</span>
+            <span
+              style={{ color: "#94a3b8", alignSelf: "center", minWidth: 18 }}
+            >
+              to
+            </span>
             <input
               type="text"
               name="dateTo"
@@ -258,7 +417,16 @@ const Report = () => {
           </div>
         </div>
         <div className="form-row" style={{ marginBottom: 18 }}>
-          <label style={{ color: "#6366f1", fontWeight: 600, marginBottom: 6, display: "block" }}>Category:</label>
+          <label
+            style={{
+              color: "#6366f1",
+              fontWeight: 600,
+              marginBottom: 6,
+              display: "block",
+            }}
+          >
+            Category:
+          </label>
           <Select
             name="category"
             value={
@@ -273,7 +441,10 @@ const Report = () => {
             }
             options={[
               { value: "all", label: "All" },
-              ...categories.map((cat: any) => ({ value: cat.name, label: cat.name })),
+              ...categories.map((cat: any) => ({
+                value: cat.name,
+                label: cat.name,
+              })),
             ]}
             isClearable={false}
             placeholder="Select Category"
@@ -282,7 +453,16 @@ const Report = () => {
           />
         </div>
         <div className="form-row" style={{ marginBottom: 24 }}>
-          <label style={{ color: "#6366f1", fontWeight: 600, marginBottom: 6, display: "block" }}>Payment Mode:</label>
+          <label
+            style={{
+              color: "#6366f1",
+              fontWeight: 600,
+              marginBottom: 6,
+              display: "block",
+            }}
+          >
+            Payment Mode:
+          </label>
           <Select
             name="paymentMode"
             value={
@@ -297,7 +477,10 @@ const Report = () => {
             }
             options={[
               { value: "all", label: "All" },
-              ...paymentModes.map((mode: any) => ({ value: mode, label: mode })),
+              ...paymentModes.map((mode: any) => ({
+                value: mode,
+                label: mode,
+              })),
             ]}
             isClearable={false}
             placeholder="Select Payment Mode"
@@ -326,31 +509,141 @@ const Report = () => {
         </button>
       </form>
 
-      {loading && <p className="status-message" style={{ color: "#6366f1", fontWeight: 500 }}>Loading...</p>}
-      {error && <p className="status-message error" style={{ color: "#dc2626", fontWeight: 500 }}>{error}</p>}
+      {loading && (
+        <p
+          className="status-message"
+          style={{ color: "#6366f1", fontWeight: 500 }}
+        >
+          Loading...
+        </p>
+      )}
+      {error && (
+        <p
+          className="status-message error"
+          style={{ color: "#dc2626", fontWeight: 500 }}
+        >
+          {error}
+        </p>
+      )}
       {expenses.length > 0 && (
-        <div className="results-table-container" style={{ background: "#fff", borderRadius: 16, boxShadow: "0 2px 8px 0 #e0e7ef", padding: 24 }}>
-          <h3 className="results-title" style={{ color: "#6366f1", fontWeight: 700, marginBottom: 18 }}>Results</h3>
-          <table className="results-table" style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0 }}>
+        <div
+          className="results-table-container"
+          style={{
+            background: "#fff",
+            borderRadius: 16,
+            boxShadow: "0 2px 8px 0 #e0e7ef",
+            padding: 24,
+          }}
+        >
+          <h3
+            className="results-title"
+            style={{ color: "#6366f1", fontWeight: 700, marginBottom: 18 }}
+          >
+            Results
+          </h3>
+          <table
+            className="results-table"
+            style={{
+              width: "100%",
+              borderCollapse: "separate",
+              borderSpacing: 0,
+            }}
+          >
             <thead>
               <tr style={{ background: "#f1f5f9" }}>
-                <th style={{ color: "#64748b", fontWeight: 700, padding: "10px 8px", textAlign: "left" }}>Date</th>
-                <th style={{ color: "#64748b", fontWeight: 700, padding: "10px 8px", textAlign: "left" }}>Contributor</th>
-                <th style={{ color: "#64748b", fontWeight: 700, padding: "10px 8px", textAlign: "left" }}>Paid To</th>
-                <th style={{ color: "#64748b", fontWeight: 700, padding: "10px 8px", textAlign: "left" }}>Category</th>
-                <th style={{ color: "#64748b", fontWeight: 700, padding: "10px 8px", textAlign: "left" }}>Amount</th>
-                <th style={{ color: "#64748b", fontWeight: 700, padding: "10px 8px", textAlign: "left" }}>Payment Mode</th>
+                <th
+                  style={{
+                    color: "#64748b",
+                    fontWeight: 700,
+                    padding: "10px 8px",
+                    textAlign: "left",
+                  }}
+                >
+                  Date
+                </th>
+                <th
+                  style={{
+                    color: "#64748b",
+                    fontWeight: 700,
+                    padding: "10px 8px",
+                    textAlign: "left",
+                  }}
+                >
+                  Contributor
+                </th>
+                <th
+                  style={{
+                    color: "#64748b",
+                    fontWeight: 700,
+                    padding: "10px 8px",
+                    textAlign: "left",
+                  }}
+                >
+                  Paid To
+                </th>
+                <th
+                  style={{
+                    color: "#64748b",
+                    fontWeight: 700,
+                    padding: "10px 8px",
+                    textAlign: "left",
+                  }}
+                >
+                  Category
+                </th>
+                <th
+                  style={{
+                    color: "#64748b",
+                    fontWeight: 700,
+                    padding: "10px 8px",
+                    textAlign: "left",
+                  }}
+                >
+                  Amount
+                </th>
+                <th
+                  style={{
+                    color: "#64748b",
+                    fontWeight: 700,
+                    padding: "10px 8px",
+                    textAlign: "left",
+                  }}
+                >
+                  Payment Mode
+                </th>
               </tr>
             </thead>
             <tbody>
               {expenses.map((exp) => (
                 <tr key={exp.id} style={{ borderBottom: "1px solid #e5e7eb" }}>
-          <td style={{ padding: "10px 8px", color: "#0f172a" }}>{exp.date}</td>
-          <td style={{ padding: "10px 8px", color: "#0f172a" }}>{exp.contributor?.name || exp.contributor_id || exp.paid_by_id || "-"}</td>
-          <td style={{ padding: "10px 8px", color: "#0f172a" }}>{exp.paid_to}</td>
-          <td style={{ padding: "10px 8px", color: "#0f172a" }}>{exp.category}</td>
-          <td style={{ padding: "10px 8px", color: "#0f172a" }}>{exp.amount}</td>
-          <td style={{ padding: "10px 8px", color: "#0f172a" }}>{exp.payment_mode}</td>
+                  <td style={{ padding: "10px 8px", color: "#0f172a" }}>
+                    {exp.date}
+                  </td>
+                  <td style={{ padding: "10px 8px", color: "#0f172a" }}>
+                    {exp.contributor?.name ||
+                      exp.contributor_id ||
+                      exp.paid_by_id ||
+                      "-"}
+                  </td>
+                  <td style={{ padding: "10px 8px", color: "#0f172a" }}>
+                    {exp.paid_to}
+                  </td>
+                  <td style={{ padding: "10px 8px", color: "#0f172a" }}>
+                    {exp.category}
+                  </td>
+                  <td style={{ padding: "10px 8px", color: "#0f172a" }}>
+                    {"₹" +
+                      parseFloat(exp.total_amount || 0).toLocaleString(
+                        "en-IN",
+                        {
+                          maximumFractionDigits: 2,
+                          minimumFractionDigits: 2,
+                        }
+                      )}
+                  </td>
+                  <td style={{ padding: "10px 8px", color: "#0f172a" }}>
+                    {exp.payment_mode}
+                  </td>
                 </tr>
               ))}
             </tbody>
