@@ -3,13 +3,14 @@ export interface Expense {
   total_amount: number;
   date: string;
   category: string;
-  paid_by_id: number;
   paid_to: string;
   purpose: string;
   type: string;
   remark: string;
   payment_mode: string;
-  contributors: {
+  // Removed paid_by_id as it's no longer used
+  // The contributors field will be populated from ExpensePaymentTable
+  contributors?: {
     id: number;
     name: string;
   } | null;
