@@ -511,23 +511,35 @@ const ExpensePage: React.FC = () => {
           return matchesSearch && matchespayment_mode;
         }) as Expense[];
 
-        const filteredTotals = {
-          totalAmount: filteredData.reduce(
+        const totalAmount = filteredData.reduce(
+          (sum, expense) => sum + (expense as Expense).total_amount,
+          0
+        );
+        const cashExpenses = filteredData
+          .filter((e) => (e as Expense).payment_mode === "Cash")
+          .reduce(
             (sum, expense) => sum + (expense as Expense).total_amount,
             0
-          ),
-          cashExpenses: filteredData
-            .filter((e) => (e as Expense).payment_mode === "Cash")
-            .reduce(
-              (sum, expense) => sum + (expense as Expense).total_amount,
-              0
-            ),
-          bankExpenses: filteredData
-            .filter((e) => (e as Expense).payment_mode === "Bank")
-            .reduce(
-              (sum, expense) => sum + (expense as Expense).total_amount,
-              0
-            ),
+          );
+        const bankExpenses = filteredData
+          .filter((e) => (e as Expense).payment_mode === "Bank")
+          .reduce(
+            (sum, expense) => sum + (expense as Expense).total_amount,
+            0
+          );
+        const formatCurrency = (amount: number) =>
+          amount.toLocaleString("en-IN", {
+            style: "currency",
+            currency: "INR",
+            minimumFractionDigits: 2,
+          });
+        const filteredTotals = {
+          totalAmount,
+          cashExpenses,
+          bankExpenses,
+          formattedTotalAmount: formatCurrency(totalAmount),
+          formattedCashExpenses: formatCurrency(cashExpenses),
+          formattedBankExpenses: formatCurrency(bankExpenses),
         };
 
         const contributorName = selectedContributorName ?? "All Contributors";

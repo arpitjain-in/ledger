@@ -87,17 +87,24 @@ const Vendor: React.FC = () => {
     if (!selectedVendor) return;
 
     try {
+      const totalAmount = vendorExpenses.reduce(
+        (sum, expense) => sum + expense.total_amount,
+        0
+      );
+      const cashExpenses = vendorExpenses
+        .filter((expense) => expense.payment_mode === "Cash")
+        .reduce((sum, expense) => sum + expense.total_amount, 0);
+      const bankExpenses = vendorExpenses
+        .filter((expense) => expense.payment_mode === "Bank")
+        .reduce((sum, expense) => sum + expense.total_amount, 0);
+
       const filteredTotals = {
-        totalAmount: vendorExpenses.reduce(
-          (sum, expense) => sum + expense.total_amount,
-          0
-        ),
-        cashExpenses: vendorExpenses
-          .filter((expense) => expense.payment_mode === "Cash")
-          .reduce((sum, expense) => sum + expense.total_amount, 0),
-        bankExpenses: vendorExpenses
-          .filter((expense) => expense.payment_mode === "Bank")
-          .reduce((sum, expense) => sum + expense.total_amount, 0),
+        totalAmount,
+        cashExpenses,
+        bankExpenses,
+        formattedTotalAmount: `₹${totalAmount.toLocaleString()}`,
+        formattedCashExpenses: `₹${cashExpenses.toLocaleString()}`,
+        formattedBankExpenses: `₹${bankExpenses.toLocaleString()}`,
       };
 
       await exportExpensesToPDF(
