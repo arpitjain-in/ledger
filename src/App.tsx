@@ -12,12 +12,14 @@ import Charts from "@/pages/Charts";
 import ProtectedRoute from "@/features/auth/components/ProtectedRoute";
 import InactivityHandler from "@/shared/components/InactivityHandler";
 import Report from "@/features/report/Report";
+import { CompanyProvider } from "@/core/CompanyContext";
 
 const App: React.FC = () => {
   return (
-    <Router>
-      <InactivityHandler />
-      <Routes>
+    <CompanyProvider>
+      <Router>
+        <InactivityHandler />
+        <Routes>
         <Route path="/login" element={<EmailOtpLogin />} />
         <Route
           path="/dashboard"
@@ -102,6 +104,7 @@ const App: React.FC = () => {
         <Route path="*" element={<EmailOtpLogin />} />
       </Routes>
     </Router>
+    </CompanyProvider>
   );
 };
 

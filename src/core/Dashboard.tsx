@@ -2,15 +2,34 @@
 import { supabase } from "./supabaseClient";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useCompany } from "./CompanyContext";
 import "./Dashboard.css";
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { company, setCompany, companyName } = useCompany();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     navigate("/login");
+  };
+  
+  const handleCompanyChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
+    const newCompany = event.target.value as any;
+    
+    // Add a warning for Gokuldham company during transition phase
+    if (newCompany === 'gokuldham') {
+      const shouldContinue = window.confirm(
+        "Warning: You're switching to Gokuldham. Make sure the gk_ prefixed tables exist in your database. Continue?"
+      );
+      
+      if (!shouldContinue) {
+        return; // User cancelled the change
+      }
+    }
+    
+    setCompany(newCompany);
   };
 
   const navigationItems = [
@@ -29,8 +48,25 @@ const Dashboard: React.FC = () => {
     <div className="dashboard-container">
       <div className="dashboard-header">
         <div>
-          <h1>Dashboard</h1>
+          <div className="dashboard-title">
+            <h1>Dashboard</h1>
+            <div className={`company-badge ${company === 'gokuldham' ? 'gokuldham' : ''}`}>
+              {companyName}
+            </div>
+          </div>
           {user && <p className="welcome-message">Welcome, {user.email}</p>}
+          <div className="company-selector-container">
+            <label htmlFor="company-selector">Change Company: </label>
+            <select 
+              id="company-selector"
+              value={company}
+              onChange={handleCompanyChange}
+              className="company-selector"
+            >
+              <option value="vidyaSagar">Vidya Sagar Colony</option>
+              <option value="gokuldham">Gokuldham</option>
+            </select>
+          </div>
         </div>
         <button onClick={handleLogout} className="logout-button">
           Logout

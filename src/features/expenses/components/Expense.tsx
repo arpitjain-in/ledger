@@ -3,11 +3,11 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/core/supabaseClient";
 import { PAGINATION } from "@/shared/constants";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useCompanyTables } from "@/shared/hooks/useCompanyTables";
 import AddExpenseForm from "./AddExpenseForm";
 import ConfirmDialog from "@/shared/components/ConfirmDialog";
 import ExpenseFilters from "./ExpenseFilters";
 import ExpenseStats from "./ExpenseStats";
-import { TABLES } from "../../../shared/constants";
 import {
   Expense,
   Contributor,
@@ -22,6 +22,8 @@ const ExpensePage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  // Get company-specific tables from context
+  const { tables } = useCompanyTables();
 
   const initialContributorId = location.state?.contributorId;
   const urlParams = new URLSearchParams(location.search);
@@ -144,7 +146,7 @@ const ExpensePage: React.FC = () => {
   const fetchContributors = async () => {
     try {
       const { data, error } = await supabase
-        .from(TABLES.CONTRIBUTOR)
+        .from(tables.CONTRIBUTOR)
         .select("id, name")
         .order("name");
 
@@ -162,7 +164,7 @@ const ExpensePage: React.FC = () => {
   const fetchStats = async () => {
     try {
       let query = supabase
-        .from(TABLES.EXPENSE)
+        .from(tables.EXPENSE)
         .select("id, amount, date, payment_mode, total_amount");
 
       if (selectedContributorId) {
@@ -188,7 +190,7 @@ const ExpensePage: React.FC = () => {
         
         if (expenseIds.length > 0) {
           const { data: paymentsData, error: paymentsError } = await supabase
-            .from("ExpensePaymentTable")
+            .from(tables.EXPENSE_PAYMENT)
             .select("expense_id, amount");
             
           if (!paymentsError && Array.isArray(paymentsData)) {
@@ -248,9 +250,9 @@ const ExpensePage: React.FC = () => {
     try {
       setLoading(true);
       let query = supabase
-        .from(TABLES.EXPENSE)
+        .from(tables.EXPENSE)
         .select(
-          `*, amount, contributors:${TABLES.CONTRIBUTOR}!paid_by_id(id, name)`
+          `*, amount, contributors:${tables.CONTRIBUTOR}!paid_by_id(id, name)`
         )
         .order("date", { ascending: false })
         .range(
@@ -290,7 +292,7 @@ const ExpensePage: React.FC = () => {
         let paymentsMap: Record<number, number> = {};
         if (expenseIds.length > 0) {
           const { data: paymentsData, error: paymentsError } = await supabase
-            .from("ExpensePaymentTable")
+            .from(tables.EXPENSE_PAYMENT)
             .select("expense_id, amount");
           if (!paymentsError && Array.isArray(paymentsData)) {
             paymentsMap = paymentsData.reduce(
@@ -357,7 +359,7 @@ const ExpensePage: React.FC = () => {
     setLoading(true);
     setError(null);
     const { error: deleteError } = await supabase
-      .from(TABLES.EXPENSE)
+      .from(tables.EXPENSE)
       .delete()
       .eq("id", deleteConfirm.expenseId);
 
@@ -383,9 +385,9 @@ const ExpensePage: React.FC = () => {
     try {
       setLoading(true);
       let query = supabase
-        .from(TABLES.EXPENSE)
+        .from(tables.EXPENSE)
         .select(
-          `*, amount, contributors:${TABLES.CONTRIBUTOR}!paid_by_id(id, name)`
+          `*, amount, contributors:${tables.CONTRIBUTOR}!paid_by_id(id, name)`
         )
         .order("date", { ascending: false });
 
