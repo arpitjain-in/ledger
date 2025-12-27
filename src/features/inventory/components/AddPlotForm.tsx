@@ -194,7 +194,7 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
             id="plotPrice"
             type="number"
             value={price}
-            onChange={(e) => setPrice(e.target.value)}
+            onChange={(e) => setPrice(e.target.value.trim())}
             placeholder="Enter per sqft price"
             min="0"
             step="1000"
