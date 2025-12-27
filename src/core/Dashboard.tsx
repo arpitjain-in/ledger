@@ -23,6 +23,7 @@ const Dashboard: React.FC = () => {
     { title: "Vendor Management", path: "/vendor", icon: "🏢" },
     { title: "Settings", path: "/settings", icon: "⚙️" },
     { title: "Report", path: "/report", icon: "📄" },
+    { title: "Database Backup", path: "/backup", icon: "💾" },
   ];
 
   return (

@@ -12,6 +12,7 @@ import Charts from "@/pages/Charts";
 import ProtectedRoute from "@/features/auth/components/ProtectedRoute";
 import InactivityHandler from "@/shared/components/InactivityHandler";
 import Report from "@/features/report/Report";
+import Backup from "@/features/backup/components/Backup";
 
 const App: React.FC = () => {
   return (
@@ -96,6 +97,14 @@ const App: React.FC = () => {
           element={
             <ProtectedRoute>
               <Report />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/backup"
+          element={
+            <ProtectedRoute>
+              <Backup />
             </ProtectedRoute>
           }
         />
