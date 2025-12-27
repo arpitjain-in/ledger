@@ -14,6 +14,22 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [calculatedArea, setCalculatedArea] = useState<number | null>(null);
+
+  // Validate and calculate area whenever plot size changes
+  const handlePlotSizeChange = (value: string) => {
+    setPlotSize(value);
+    
+    // Validate dimension format (e.g., "10x15", "10X15")
+    const dimensionMatch = value.match(/^(\d+\.?\d*)\s*[xX]\s*(\d+\.?\d*)$/);
+    if (dimensionMatch) {
+      const width = parseFloat(dimensionMatch[1]);
+      const length = parseFloat(dimensionMatch[2]);
+      setCalculatedArea(width * length);
+    } else {
+      setCalculatedArea(null);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,6 +38,13 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
     
     if (!plotNumber || !plotSize) {
       setError('Plot number and size are required');
+      return;
+    }
+    
+    // Validate dimension format (e.g., "10x15", "10X15")
+    const dimensionMatch = plotSize.match(/^(\d+\.?\d*)\s*[xX]\s*(\d+\.?\d*)$/);
+    if (!dimensionMatch) {
+      setError('Please enter plot size in format: 10x15 or 10X15');
       return;
     }
     
@@ -62,7 +85,7 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
       // Create a dynamic object for insertion
       const plotData: Record<string, any> = {
         [plotNumberField]: plotNumber,
-        size: plotSize,
+        size: plotSize, // Store original dimension format (e.g., "10x15")
         sqftprice: plotPrice // Changed from price to sqftprice to match the column name
       };
       
@@ -82,6 +105,7 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
       setPlotNumber('');
       setPlotSize('');
       setPrice('');
+      setCalculatedArea(null);
       setSuccess(true);
       
       // Determine the primary key field name
@@ -145,16 +169,23 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
         </div>
         
         <div className="form-group">
-          <label htmlFor="plotSize">Plot Size*</label>
+          <label htmlFor="plotSize">Plot Size* (in format: WIDTHxLENGTH)</label>
           <input
             id="plotSize"
             type="text"
             value={plotSize}
-            onChange={(e) => setPlotSize(e.target.value)}
-            placeholder="Enter plot size (e.g., 10x15)"
+            onChange={(e) => handlePlotSizeChange(e.target.value)}
+            placeholder="e.g., 10x15 or 20X30"
             disabled={loading}
             required
+            pattern="\d+\.?\d*\s*[xX]\s*\d+\.?\d*"
+            title="Please enter dimensions in format: 10x15 or 10X15"
           />
+          {calculatedArea !== null && (
+            <div className="plot-size-info" style={{ marginTop: '8px', fontSize: '14px', color: '#666' }}>
+              <strong>Total Area:</strong> {calculatedArea} sq ft
+            </div>
+          )}
         </div>
         
         <div className="form-group">
