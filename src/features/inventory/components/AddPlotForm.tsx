@@ -192,12 +192,20 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
           <label htmlFor="plotPrice">Per sqft price (₹)</label>
           <input
             id="plotPrice"
-            type="number"
+            type="text"
+            inputMode="numeric"
             value={price}
-            onChange={(e) => setPrice(e.target.value.replace(/\s/g, ''))}
+            onChange={(e) => {
+              const value = e.target.value.replace(/[^\d.]/g, '').trim();
+              setPrice(value);
+            }}
+            onPaste={(e) => {
+              e.preventDefault();
+              const pastedText = e.clipboardData.getData('text');
+              const cleanedValue = pastedText.replace(/[^\d.]/g, '').trim();
+              setPrice(cleanedValue);
+            }}
             placeholder="Enter per sqft price"
-            min="0"
-            step="1000"
             disabled={loading}
           />
         </div>
