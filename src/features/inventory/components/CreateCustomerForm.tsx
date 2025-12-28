@@ -39,6 +39,7 @@ interface Payment {
   amount: number;
   payment_date: string;
   paymentmethod: string;
+  remark?: string;
 }
 
 export interface Customer {
@@ -143,6 +144,55 @@ const CreateCustomerForm: React.FC<CustomerFormProps> = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Calculate total price for a plot based on size and price per sqft
+  const calculatePlotTotalPrice = (size: string, sqftprice: number | undefined): number => {
+    if (!size || !sqftprice) return 0;
+    
+    // Parse size (e.g., "10x15" or "10X15")
+    const dimensionMatch = size.match(/^(\d+\.?\d*)\s*[xX]\s*(\d+\.?\d*)$/);
+    if (!dimensionMatch) return 0;
+    
+    const width = parseFloat(dimensionMatch[1]);
+    const length = parseFloat(dimensionMatch[2]);
+    const area = width * length;
+    
+    return area * sqftprice;
+  };
+
+  // Calculate financial summary for a customer
+  const calculateCustomerFinancials = (customer: Customer) => {
+    let totalPlotPrice = 0;
+    let totalPaid = 0;
+    
+    // Calculate total plot prices
+    if (customer.plot_allocations) {
+      customer.plot_allocations.forEach((allocation) => {
+        if (allocation.plot) {
+          const plotPrice = calculatePlotTotalPrice(
+            allocation.plot.size,
+            (allocation.plot as any).sqftprice
+          );
+          totalPlotPrice += plotPrice;
+        }
+      });
+    }
+    
+    // Calculate total payments
+    if (customer.payments) {
+      customer.payments.forEach((payment) => {
+        totalPaid += payment.amount;
+      });
+    }
+    
+    const remaining = totalPlotPrice - totalPaid;
+    
+    return {
+      totalPlotPrice,
+      totalPaid,
+      remaining
+    };
   };
 
   // Handle search input changes
@@ -648,7 +698,10 @@ const CreateCustomerForm: React.FC<CustomerFormProps> = () => {
           </div>
         ) : (
           <ul className="customer-grid">
-            {filteredCustomers.map((c) => (
+            {filteredCustomers.map((c) => {
+              const financials = calculateCustomerFinancials(c);
+              
+              return (
               <li
                 key={c.customerid}
                 className="customer-card"
@@ -667,6 +720,48 @@ const CreateCustomerForm: React.FC<CustomerFormProps> = () => {
                 <div style={{ color: "#64748b", fontSize: 13, marginTop: "2px" }}>
                   {c.address} | {c.aadhar}
                 </div>
+                
+                {/* Financial Summary */}
+                {financials.totalPlotPrice > 0 && (
+                  <div style={{ 
+                    marginTop: "12px",
+                    padding: "12px",
+                    backgroundColor: "#f8fafc",
+                    borderRadius: "6px",
+                    border: "1px solid #e2e8f0"
+                  }}>
+                    <div style={{ 
+                      display: "grid", 
+                      gridTemplateColumns: "repeat(3, 1fr)", 
+                      gap: "12px",
+                      fontSize: "13px"
+                    }}>
+                      <div>
+                        <div style={{ color: "#64748b", marginBottom: "4px" }}>Total Price</div>
+                        <div style={{ fontWeight: 600, color: "#334155" }}>
+                          ₹{financials.totalPlotPrice.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                      <div>
+                        <div style={{ color: "#64748b", marginBottom: "4px" }}>Paid</div>
+                        <div style={{ fontWeight: 600, color: "#16a34a" }}>
+                          ₹{financials.totalPaid.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                      <div>
+                        <div style={{ color: "#64748b", marginBottom: "4px" }}>Remaining</div>
+                        <div style={{ 
+                          fontWeight: 600, 
+                          color: financials.remaining > 0 ? "#dc2626" : "#16a34a",
+                          fontSize: "15px"
+                        }}>
+                          ₹{financials.remaining.toLocaleString('en-IN')}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
                 <hr style={{ margin: "12px 0", border: "none", borderTop: "1px solid #f1f5f9" }} />
                 
                 {/* Plot Allocation Details */}
@@ -676,7 +771,13 @@ const CreateCustomerForm: React.FC<CustomerFormProps> = () => {
                   </div>
                   {c.plot_allocations && c.plot_allocations.length > 0 ? (
                     <div>
-                      {c.plot_allocations.map((allocation, index) => (
+                      {c.plot_allocations.map((allocation, index) => {
+                        const plotPrice = calculatePlotTotalPrice(
+                          allocation.plot?.size || "",
+                          (allocation.plot as any)?.sqftprice
+                        );
+                        
+                        return (
                         <div 
                           key={allocation.id || index} 
                           style={{ 
@@ -693,12 +794,21 @@ const CreateCustomerForm: React.FC<CustomerFormProps> = () => {
                           </div>
                           <div><strong>Size:</strong> {allocation.plot?.size || "-"}</div>
                           <div><strong>Location:</strong> {allocation.plot?.location || "-"}</div>
+                          {(allocation.plot as any)?.sqftprice && (
+                            <div><strong>Price per sqft:</strong> ₹{((allocation.plot as any).sqftprice).toLocaleString('en-IN')}</div>
+                          )}
+                          {plotPrice > 0 && (
+                            <div style={{ fontWeight: 600, color: "#0369a1", marginTop: "4px" }}>
+                              <strong>Total Plot Price:</strong> ₹{plotPrice.toLocaleString('en-IN')}
+                            </div>
+                          )}
                           <div><strong>Allocated on:</strong> {allocation.allocationdate
                             ? dayjs(allocation.allocationdate).format("DD/MM/YYYY")
                             : "-"}
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   ) : (
                     <div style={{ color: "#64748b", fontSize: 13 }}>
@@ -772,7 +882,8 @@ const CreateCustomerForm: React.FC<CustomerFormProps> = () => {
                   )}
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </div>

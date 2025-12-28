@@ -5,6 +5,7 @@ export interface Plot {
   id: string;
   number: string;
   size: string;
+  totalarea?: number;
   allocatedTo?: string;
   customerId?: string;
   price?: number;
@@ -24,6 +25,7 @@ export interface Payment {
   amount: number;
   payment_date: string;
   paymentmethod: string;
+  remark?: string;
 }
 
 export interface PlotListProps {

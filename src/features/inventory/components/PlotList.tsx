@@ -7,51 +7,56 @@ interface Payment {
   plotId: string;
   amount: number;
   totalAmount?: number; // Total payments made for this plot
-  date?: string;        // Date of the latest payment
+  date?: string; // Date of the latest payment
   formattedDate?: string; // Formatted date for display
 }
 
-const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPayments, onAddPayment }) => {
+const PlotList: React.FC<PlotListProps> = ({
+  plots: propPlots,
+  payments: propPayments,
+  onAddPayment,
+}) => {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [numberFilter, setNumberFilter] = useState<string>("");
   const [plots, setPlots] = useState<Plot[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  
+
   // Verify Supabase client on initial render
   useEffect(() => {
     // Check if supabase client is initialized
     if (!supabase) {
-      console.error('Supabase client is not initialized!');
-      setError('Database connection error. Please check your configuration.');
+      console.error("Supabase client is not initialized!");
+      setError("Database connection error. Please check your configuration.");
     } else {
-      console.log('Supabase client is initialized');
+      console.log("Supabase client is initialized");
     }
   }, []);
-  
+
   // Price editing states
   const [editingPlotId, setEditingPlotId] = useState<string | null>(null);
   const [editingPrice, setEditingPrice] = useState<string>("");
   const [savingPrice, setSavingPrice] = useState<boolean>(false);
-  
+
   // Payment form states
   const [paymentPlotId, setPaymentPlotId] = useState<string | null>(null);
   const [paymentAmount, setPaymentAmount] = useState<string>("");
   const [paymentMethod, setPaymentMethod] = useState<string>("cash");
-  const [paymentDate, setPaymentDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [paymentDate, setPaymentDate] = useState<string>(
+    new Date().toISOString().split("T")[0]
+  );
+  const [paymentRemark, setPaymentRemark] = useState<string>("");
   const [savingPayment, setSavingPayment] = useState<boolean>(false);
-  
+
   useEffect(() => {
     async function fetchPlots() {
       setLoading(true);
       try {
-        console.log('Starting data fetch process...');
-        
         // Fetch plots with their allocations and customer information in a single query
-        const { data: plotsData, error: plotsError } = await supabase
-          .from('plots')
-          .select(`
+        const { data: plotsData, error: plotsError } = await supabase.from(
+          "plots"
+        ).select(`
             *,
             plotallocations (
               *,
@@ -61,40 +66,33 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
               )
             )
           `);
-        
+
         if (plotsError) {
-          console.error('Error fetching plots with allocations:', plotsError);
+          console.error("Error fetching plots with allocations:", plotsError);
           // Check if it's an auth error
-          if (plotsError.message && plotsError.message.includes('auth')) {
-            console.error('There may be an authentication issue with Supabase');
-            setError('Authentication error with database. Please check your credentials.');
+          if (plotsError.message && plotsError.message.includes("auth")) {
+            console.error("There may be an authentication issue with Supabase");
+            setError(
+              "Authentication error with database. Please check your credentials."
+            );
           } else {
             setError(`Database error: ${plotsError.message}`);
           }
         } else {
-          console.log('Plots data with allocations:', plotsData?.length || 0, 'plots found');
-          
           if (!plotsData || plotsData.length === 0) {
-            console.warn('No plots data returned from Supabase - check your table');
-          } else {
-            // Debug raw plot data
-            console.log('Raw plot data structure:', plotsData[0]);
-            console.log('Plot data array length:', plotsData.length);
-            console.log('First plot ID:', plotsData[0]?.id || plotsData[0]?.plotid || 'unknown');
-            console.log('First plot JSON:', JSON.stringify(plotsData[0], null, 2));
+            console.warn(
+              "No plots data returned from Supabase - check your table"
+            );
           }
-          
-          console.log('Starting to transform plot data...');
-          
+
           // Transform the data to match the Plot interface
           const transformedPlots = plotsData.map((plot: any) => {
-            console.log('Processing raw plot:', plot);
-            
             // Check if the plot has allocations
-            const hasAllocation = plot.plotallocations && plot.plotallocations.length > 0;
-            let customerName = '';
-            let plotId = '';
-            
+            const hasAllocation =
+              plot.plotallocations && plot.plotallocations.length > 0;
+            let customerName = "";
+            let plotId = "";
+
             // Ensure we get the correct ID
             if (plot.id) {
               plotId = plot.id;
@@ -103,48 +101,46 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
             } else if (plot.plot_id) {
               plotId = plot.plot_id;
             }
-            
-            console.log(`Processing plot: ID=${plotId}, Number=${plot.plotnumber || plot.number || 'unknown'}`);
-            
+
             if (hasAllocation) {
               const allocation = plot.plotallocations[0]; // Get the first allocation
               if (allocation.customers && allocation.customers.fullname) {
                 customerName = allocation.customers.fullname;
               }
             }
-            
+
             // Parse price to ensure it's a number (now using sqftprice instead of price)
-            const price = typeof plot.sqftprice === 'number' 
-              ? plot.sqftprice 
-              : (typeof plot.sqftprice === 'string' ? parseFloat(plot.sqftprice) : undefined);
-            
+            const price =
+              typeof plot.sqftprice === "number"
+                ? plot.sqftprice
+                : typeof plot.sqftprice === "string"
+                ? parseFloat(plot.sqftprice)
+                : undefined;
+
             const transformedPlot = {
               id: plotId,
-              number: plot.plotnumber || plot.number || '',
-              size: plot.size || '',
+              number: plot.plotnumber || plot.number || "",
+              size: plot.size || "",
+              totalarea: plot.totalarea || undefined,
               allocatedTo: customerName,
-              price: price
+              price: price,
             };
-            
-            console.log('Transformed plot:', transformedPlot);
+
             return transformedPlot;
           });
-          
-          console.log('All transformed plots:', transformedPlots);
-          console.log(`Transformed ${transformedPlots.length} plots, with ${transformedPlots.filter(p => p.allocatedTo).length} allocated`);
-          
+
           setPlots(transformedPlots);
         }
-        
+
         // Fetch payments data from payments table with plotid and customerid from plotallocations
-        console.log('Fetching payments data with plot info from allocations');
-        
+
         // Fetch payments data with inner join to plotallocations
         // Using !inner to specify an inner join, ensuring we only get payments with valid allocations
         // Foreign key relationships in Supabase can be either objects or arrays depending on cardinality
         const { data: paymentsData, error: paymentsError } = await supabase
-          .from('payments')
-          .select(`
+          .from("payments")
+          .select(
+            `
             paymentid,
             amount,
             paymentdate,
@@ -155,62 +151,35 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
               plotid,
               customerid
             )
-          `)
-          .order('createdat', { ascending: false }); // Order by created timestamp to ensure we get the latest payments first
-        
-        console.log('SQL Query explanation: Fetching payments with inner join to plotallocations');
-        
+          `
+          )
+          .order("createdat", { ascending: false }); // Order by created timestamp to ensure we get the latest payments first
+
         if (paymentsError) {
-          console.error('Error fetching payments:', paymentsError);
+          console.error("Error fetching payments:", paymentsError);
         } else {
-          console.log('Payments found:', paymentsData?.length || 0);
-          
           if (!paymentsData || paymentsData.length === 0) {
-            console.warn('No payment data returned - check your database for payment records');
-          } else {
-            // Detailed debugging for payment data structure
-            console.log('First payment record structure:', paymentsData[0]);
-            console.log('First payment record (JSON):', JSON.stringify(paymentsData[0], null, 2));
-            console.log('Type of plotallocations:', typeof paymentsData[0].plotallocations);
-            console.log('Is plotallocations an Array:', Array.isArray(paymentsData[0].plotallocations));
-            
-            try {
-              console.log('plotallocations value:', JSON.stringify(paymentsData[0].plotallocations, null, 2));
-            } catch (err) {
-              console.error('Error stringifying plotallocations:', err);
-            }
-            
-            // Store payment dates for better display in the UI
-            // const paymentDates: Record<string, string> = {};
-            
-            // Extract and log the plotid and customerid to confirm structure
-            const firstPayment = paymentsData[0];
-            const samplePlotId = Array.isArray(firstPayment.plotallocations) 
-              ? firstPayment.plotallocations[0]?.plotid 
-              : (firstPayment.plotallocations as any)?.plotid;
-            
-            console.log('Sample plotId extracted:', samplePlotId);
-            console.log('Sample plotallocations structure for reference:', 
-                        Array.isArray(firstPayment.plotallocations)
-                          ? 'Array - access with payment.plotallocations[0].plotid' 
-                          : 'Object - access with payment.plotallocations.plotid');
+            console.warn(
+              "No payment data returned - check your database for payment records"
+            );
           }
-          
+
           // Process the payments by plot
           const paymentsByPlot: Record<string, number> = {};
-          const latestPaymentByPlot: Record<string, { amount: number, date: string }> = {};
+          const latestPaymentByPlot: Record<
+            string,
+            { amount: number; date: string }
+          > = {};
           const paymentDates: Record<string, string> = {}; // Store latest payment date for each plot
-          
+
           // Group payments by plot ID
           const paymentsByPlotId: Record<string, any[]> = {};
-          
-          console.log('Raw payments data structure:', paymentsData && paymentsData.length > 0 ? paymentsData[0] : 'No payment data');
-          
-          paymentsData?.forEach(payment => {
+
+          paymentsData?.forEach((payment) => {
             // Get plotId from the nested plotallocations relationship
             // Handle plotallocations regardless of whether it's an object or array
             let plotId, customerId;
-            
+
             if (payment.plotallocations) {
               if (Array.isArray(payment.plotallocations)) {
                 // If it's an array (as per TypeScript type), use the first element
@@ -224,165 +193,143 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
                 customerId = plotAlloc.customerid;
               }
             }
-            
+
             // Make sure plotId is a string for consistent comparison
             if (plotId) {
               plotId = String(plotId);
             }
 
-            // Log detailed payment info for debugging
-            console.log('Processing payment:', {
-              paymentId: payment.paymentid,
-              amount: payment.amount,
-              allocationId: payment.allocationid,
-              plotId: plotId,
-              customerId: customerId,
-              rawPlotAllocations: payment.plotallocations,
-              isArray: Array.isArray(payment.plotallocations) // Show the raw data to understand structure
-            });
-            
             // Skip if no plot ID
             if (!plotId) {
-              console.warn('Skipping payment due to missing plotId:', payment);
+              console.warn("Skipping payment due to missing plotId:", payment);
               return;
             }
-            
+
             // Initialize array if doesn't exist
             if (!paymentsByPlotId[plotId]) {
               paymentsByPlotId[plotId] = [];
             }
-            
+
             // Add payment to the array
             paymentsByPlotId[plotId].push(payment);
           });
-          
+
           // Process each plot's payments
           Object.entries(paymentsByPlotId).forEach(([plotId, plotPayments]) => {
-            console.log(`Processing payments for plot ${plotId}:`, plotPayments.length);
-            
             // Sort payments by date descending to get the latest first
             // Prioritize createdat timestamp for accurate sorting
             const sortedPayments = [...plotPayments].sort((a, b) => {
               // Always use createdat for most accurate timestamp if available
-              const dateA = new Date(a.createdat || a.paymentdate || 0).getTime();
-              const dateB = new Date(b.createdat || b.paymentdate || 0).getTime();
+              const dateA = new Date(
+                a.createdat || a.paymentdate || 0
+              ).getTime();
+              const dateB = new Date(
+                b.createdat || b.paymentdate || 0
+              ).getTime();
               return dateB - dateA;
             });
-            
-            // Log the sorted payments to verify correct ordering
-            console.log(`Sorted payments for plot ${plotId}:`, 
-              sortedPayments.map(p => ({
-                id: p.paymentid,
-                date: p.createdat || p.paymentdate,
-                amount: p.amount
-              }))
-            );
-            
+
             // Calculate total payments for this plot
             let totalAmount = 0;
-            
-            sortedPayments.forEach(payment => {
+
+            sortedPayments.forEach((payment) => {
               // Ensure amount is properly parsed as a number
               const amountRaw = payment.amount;
               let amount = 0;
-              
-              if (typeof amountRaw === 'number') {
+
+              if (typeof amountRaw === "number") {
                 amount = amountRaw;
-              } else if (typeof amountRaw === 'string') {
+              } else if (typeof amountRaw === "string") {
                 amount = parseFloat(amountRaw) || 0;
               }
-              
-              console.log(`Adding payment amount: ${amount} for plot ${plotId}`);
+
               totalAmount += amount;
             });
-            
+
             // Store the data
             paymentsByPlot[plotId] = totalAmount;
-            console.log(`Total payments for plot ${plotId}: ₹${totalAmount}`);
-            
+
             // Get the latest payment (first in sorted array)
             if (sortedPayments.length > 0) {
               // Double check we're getting the right payment (should be the most recent by createdat)
               const latestPayment = sortedPayments[0];
-              
-              // Verify this is truly the latest payment
-              console.log(`Selected latest payment ID: ${latestPayment.paymentid}, created: ${latestPayment.createdat}, date: ${latestPayment.paymentdate}`);
-              
+
               // Properly parse amount with more detailed handling
               const amountRaw = latestPayment.amount;
               let amount = 0;
-              
-              if (typeof amountRaw === 'number') {
+
+              if (typeof amountRaw === "number") {
                 amount = amountRaw;
-              } else if (typeof amountRaw === 'string') {
+              } else if (typeof amountRaw === "string") {
                 const parsed = parseFloat(amountRaw);
                 amount = isNaN(parsed) ? 0 : parsed;
               }
-              
-              console.log(`Latest payment amount (raw): ${amountRaw}, processed: ${amount}`);
-              
+
               // Prioritize createdat for the true timestamp
-              const paymentDate = latestPayment.createdat || latestPayment.paymentdate || '';
-              const formattedDate = paymentDate ? new Date(paymentDate).toLocaleDateString() : '';
-                
+              const paymentDate =
+                latestPayment.createdat || latestPayment.paymentdate || "";
+              const formattedDate = paymentDate
+                ? new Date(paymentDate).toLocaleDateString()
+                : "";
+
               latestPaymentByPlot[plotId] = {
                 amount,
-                date: paymentDate
+                date: paymentDate,
               };
-              
+
               // Store formatted date for UI display
               paymentDates[plotId] = formattedDate;
-              
-              console.log(`Latest payment for plot ${plotId}: ₹${amount} on ${formattedDate}`);
             }
           });
-          
-          console.log('Payment totals calculated:', Object.keys(paymentsByPlot).length);
-          console.log('Latest payments by plot:', Object.keys(latestPaymentByPlot).length);
-          
+
           // Transform to our Payment interface
-          const processedPayments = Object.keys(paymentsByPlot).map(plotId => {
-            // Convert amount values to numbers and ensure plotId is a string
-            const amount = latestPaymentByPlot[plotId]?.amount || 0;
-            const totalAmount = paymentsByPlot[plotId] || 0;
-            
-            return {
-              plotId: String(plotId), // Ensure plotId is a string for consistent comparison
-              amount: typeof amount === 'number' ? amount : parseFloat(String(amount)) || 0,
-              totalAmount: typeof totalAmount === 'number' ? totalAmount : parseFloat(String(totalAmount)) || 0,
-              date: latestPaymentByPlot[plotId]?.date || '',
-              formattedDate: paymentDates[plotId] || ''
-            };
-          });
-          
-          console.log('Payment totals by plot:', paymentsByPlot);
-          console.log('Final processed payments:', processedPayments);
-          console.log('Number of plots with payments:', processedPayments.length);
+          const processedPayments = Object.keys(paymentsByPlot).map(
+            (plotId) => {
+              // Convert amount values to numbers and ensure plotId is a string
+              const amount = latestPaymentByPlot[plotId]?.amount || 0;
+              const totalAmount = paymentsByPlot[plotId] || 0;
+
+              return {
+                plotId: String(plotId), // Ensure plotId is a string for consistent comparison
+                amount:
+                  typeof amount === "number"
+                    ? amount
+                    : parseFloat(String(amount)) || 0,
+                totalAmount:
+                  typeof totalAmount === "number"
+                    ? totalAmount
+                    : parseFloat(String(totalAmount)) || 0,
+                date: latestPaymentByPlot[plotId]?.date || "",
+                formattedDate: paymentDates[plotId] || "",
+              };
+            }
+          );
+
           setPayments(processedPayments);
         }
       } catch (error) {
-        console.error('Error in fetching data:', error);
-        setError(error instanceof Error ? error.message : 'An unknown error occurred loading plot data');
+        console.error("Error in fetching data:", error);
+        setError(
+          error instanceof Error
+            ? error.message
+            : "An unknown error occurred loading plot data"
+        );
       } finally {
         setLoading(false);
       }
     }
-    
+
     // Use the prop values if provided, otherwise fetch from database
     if (propPlots && propPayments) {
-      console.log('Using props for plots and payments');
-      console.log('Prop plots:', propPlots);
-      console.log('Prop payments:', propPayments);
-      
       // Ensure payments have the totalAmount property
-      const processedPayments = propPayments.map(payment => {
+      const processedPayments = propPayments.map((payment) => {
         if (payment.totalAmount === undefined) {
           // If totalAmount isn't provided, use the current amount
           return { ...payment, totalAmount: payment.amount };
         }
         return payment;
       });
-      
+
       setPlots(propPlots);
       setPayments(processedPayments);
       setLoading(false);
@@ -390,7 +337,7 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
       fetchPlots();
     }
   }, [propPlots, propPayments]);
-  
+
   // Handle opening the price edit modal
   const handleEditPrice = (plotId: string, currentPrice?: number) => {
     setEditingPlotId(plotId);
@@ -400,74 +347,70 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
   // Handle saving the updated price
   const handleSavePrice = async () => {
     if (!editingPlotId) return;
-    
+
     try {
       setSavingPrice(true);
-      
+
       // Parse the price input
       const priceValue = parseFloat(editingPrice);
-      
+
       if (isNaN(priceValue)) {
         alert("Please enter a valid price");
         return;
       }
-      
+
       // Determine the right column name to use for the primary key
       // Log the plotsData structure to understand the column names
       const { data: plotData, error: fetchError } = await supabase
-        .from('plots')
-        .select('*')
+        .from("plots")
+        .select("*")
         .limit(1);
-      
+
       if (fetchError) {
-        console.error('Error fetching plot structure:', fetchError);
+        console.error("Error fetching plot structure:", fetchError);
         alert("Failed to determine table structure");
         return;
       }
-      
-      console.log("Plot table structure:", plotData && plotData[0] ? Object.keys(plotData[0]) : "No data");
-      
+
       // Try to identify the primary key field
-      let primaryKeyField = 'id';
+      let primaryKeyField = "id";
       if (plotData && plotData[0]) {
         const keys = Object.keys(plotData[0]);
-        if (keys.includes('plotid')) {
-          primaryKeyField = 'plotid';
-        } else if (keys.includes('plot_id')) {
-          primaryKeyField = 'plot_id';
+        if (keys.includes("plotid")) {
+          primaryKeyField = "plotid";
+        } else if (keys.includes("plot_id")) {
+          primaryKeyField = "plot_id";
         }
         // If 'id' exists, keep using it
-        else if (keys.includes('id')) {
-          primaryKeyField = 'id';
+        else if (keys.includes("id")) {
+          primaryKeyField = "id";
         }
       }
-      
-      console.log(`Using ${primaryKeyField} as primary key field`);
-      
+
       // Update the price in the database
       const { error } = await supabase
-        .from('plots')
+        .from("plots")
         .update({ sqftprice: priceValue }) // Changed from price to sqftprice
         .eq(primaryKeyField, editingPlotId);
-      
+
       if (error) {
-        console.error('Error updating plot price:', error);
+        console.error("Error updating plot price:", error);
         alert(`Failed to update price: ${error.message}`);
         return;
       }
-      
+
       // Update the local state
-      setPlots(plots.map(plot => 
-        plot.id === editingPlotId 
-          ? { ...plot, price: priceValue } 
-          : plot
-      ));
-      
+      setPlots(
+        plots.map((plot) =>
+          plot.id === editingPlotId ? { ...plot, price: priceValue } : plot
+        )
+      );
+
       // Close the edit modal
       setEditingPlotId(null);
       setEditingPrice("");
     } catch (error) {
-      console.error('Error in updating price:', error);
+      console.error("Error in updating price:", error);
       alert("An error occurred while updating the price");
     } finally {
       setSavingPrice(false);
@@ -485,49 +428,46 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
     setPaymentPlotId(plotId);
     setPaymentAmount("");
     setPaymentMethod("cash");
-    setPaymentDate(new Date().toISOString().split('T')[0]);
+    setPaymentDate(new Date().toISOString().split("T")[0]);
+    setPaymentRemark("");
   };
 
   // Handle saving the payment
   const handleSavePayment = async () => {
     if (!paymentPlotId) return;
-    
+
     try {
       setSavingPayment(true);
-      
+
       // Parse the payment amount
       const amount = parseFloat(paymentAmount);
-      
+
       if (isNaN(amount) || amount <= 0) {
         alert("Please enter a valid payment amount");
         setSavingPayment(false);
         return;
       }
-      
+
       // Get the plot details
-      const plot = plots.find(p => p.id === paymentPlotId);
+      const plot = plots.find((p) => p.id === paymentPlotId);
       if (!plot) {
         alert("Plot not found");
         setSavingPayment(false);
         return;
       }
-      
+
       // Check if the plot is allocated to a customer
       if (!plot.allocatedTo || plot.allocatedTo.trim() === "") {
         alert("This plot is not allocated to any customer");
         setSavingPayment(false);
         return;
       }
-      
-      console.log("Starting payment process for plot ID:", paymentPlotId);
-      
-      // We need to get allocation and customer information for this plot
-      console.log("Getting allocation and customer information for plot:", paymentPlotId);
-      
+
       // Fetch allocation data with customer info in a single query
       const { data: allocations, error: allocError } = await supabase
-        .from('plotallocations')
-        .select(`
+        .from("plotallocations")
+        .select(
+          `
           allocationid, 
           plotid, 
           customerid,
@@ -535,146 +475,158 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
             customerid,
             fullname
           )
-        `)
-        .eq('plotid', paymentPlotId)
+        `
+        )
+        .eq("plotid", paymentPlotId)
         .limit(1);
-      
+
       if (allocError) {
         console.error("Error fetching allocation:", allocError);
-        alert("Failed to retrieve plot allocation information. Please try again.");
+        alert(
+          "Failed to retrieve plot allocation information. Please try again."
+        );
         setSavingPayment(false);
         return;
       }
-      
+
       if (!allocations || allocations.length === 0) {
         console.error("No allocation found for this plot");
-        alert("No allocation record found for this plot. Please allocate the plot to a customer first.");
+        alert(
+          "No allocation record found for this plot. Please allocate the plot to a customer first."
+        );
         setSavingPayment(false);
         return;
       }
-      
+
       // Get the allocation and customer information
       const allocation = allocations[0];
       const allocationId = allocation.allocationid;
       const customerId = allocation.customerid;
-      
+
       // Extract customer name for logging
       let customerName = "Unknown";
       if (allocation.customers) {
-        if (Array.isArray(allocation.customers) && allocation.customers.length > 0) {
+        if (
+          Array.isArray(allocation.customers) &&
+          allocation.customers.length > 0
+        ) {
           customerName = allocation.customers[0].fullname || "Unknown";
-        } else if (typeof allocation.customers === 'object' && 'fullname' in allocation.customers) {
+        } else if (
+          typeof allocation.customers === "object" &&
+          "fullname" in allocation.customers
+        ) {
           customerName = (allocation.customers as any).fullname || "Unknown";
         }
       }
-      
+
       if (!allocationId) {
-        console.error("Allocation record found but no valid allocation ID:", allocation);
-        alert("Invalid allocation record structure. Please contact your administrator.");
+        console.error(
+          "Allocation record found but no valid allocation ID:",
+          allocation
+        );
+        alert(
+          "Invalid allocation record structure. Please contact your administrator."
+        );
         setSavingPayment(false);
         return;
       }
-      
+
       if (!customerId) {
-        console.error("Allocation record found but no valid customer ID:", allocation);
-        alert("Invalid allocation record structure. Please contact your administrator.");
+        console.error(
+          "Allocation record found but no valid customer ID:",
+          allocation
+        );
+        alert(
+          "Invalid allocation record structure. Please contact your administrator."
+        );
         setSavingPayment(false);
         return;
       }
-      
-      console.log("Found allocation for plot:", {
-        allocationId,
-        customerId,
-        plotId: paymentPlotId,
-        customerName
-      });
-      
+
       // Create payment data object with allocation ID
       // Note: Both plotid and customerid are not stored directly in payments table
       // They are available through the allocation relationship
       // Create the current timestamp
       const currentTimestamp = new Date().toISOString();
-      
+
       const paymentData = {
         allocationid: allocationId, // This links to plotallocations which has both plotid and customerid
         amount: amount,
         paymentdate: paymentDate,
         paymentmethod: paymentMethod,
-        createdat: currentTimestamp // Using createdat as the source of truth for sorting
+        remark: paymentRemark,
+        createdat: currentTimestamp, // Using createdat as the source of truth for sorting
       };
-      
+
       // Insert the payment record into the database
       const { data: insertedPayment, error } = await supabase
-        .from('payments')
+        .from("payments")
         .insert(paymentData)
         .select(); // Return the inserted record
-      
+
       if (error) {
-        console.error('Payment insertion failed:', error);
-        alert(`Failed to add payment: ${error.message}. Please check with your administrator.`);
+        console.error("Payment insertion failed:", error);
+        alert(
+          `Failed to add payment: ${error.message}. Please check with your administrator.`
+        );
         setSavingPayment(false);
         return;
       }
-      
-      console.log('Payment added successfully:', insertedPayment);
-      
+
       // Update the local payments state efficiently
-      const existingPayment = payments.find(p => p.plotId === paymentPlotId);
-      
+      const existingPayment = payments.find((p) => p.plotId === paymentPlotId);
+
       // Create a new payments array instead of modifying the existing one
       let updatedPayments: Payment[];
-      
+
       // Format the current payment date for display
-      const formattedCurrentDate = paymentDate ? new Date(paymentDate).toLocaleDateString() : '';
-      
+      const formattedCurrentDate = paymentDate
+        ? new Date(paymentDate).toLocaleDateString()
+        : "";
+
       // Use the same timestamp for all operations
       if (existingPayment) {
         // Update the existing payment in a new array
-        updatedPayments = payments.map(p => 
-          p.plotId === paymentPlotId 
-            ? { 
-                ...p, 
-                amount: amount,  // Set latest payment amount - this is the most recent payment
+        updatedPayments = payments.map((p) =>
+          p.plotId === paymentPlotId
+            ? {
+                ...p,
+                amount: amount, // Set latest payment amount - this is the most recent payment
                 totalAmount: (p.totalAmount || 0) + amount, // Add to total
                 date: currentTimestamp, // Always use current timestamp for latest payment
-                formattedDate: formattedCurrentDate
-              } 
+                formattedDate: formattedCurrentDate,
+              }
             : p
         );
       } else {
         // Add new payment to a new array
         updatedPayments = [
           ...payments,
-          { 
-            plotId: paymentPlotId, 
-            amount: amount, 
+          {
+            plotId: paymentPlotId,
+            amount: amount,
             totalAmount: amount,
             date: currentTimestamp, // Use current timestamp instead of payment date
-            formattedDate: formattedCurrentDate
-          }
+            formattedDate: formattedCurrentDate,
+          },
         ];
       }
-      
-      console.log('New payment added with timestamp:', currentTimestamp);
-      
+
       // Set the new payments state
       setPayments(updatedPayments);
-      
-      console.log("Updated payments state:", updatedPayments.length, "payments");
-      
+
       // Notify parent component if available
       if (onAddPayment) {
         onAddPayment(paymentPlotId);
       }
-      
+
       // Close the payment form
       setPaymentPlotId(null);
-      
+
       // Show success message
       alert("Payment added successfully!");
-      
     } catch (error) {
-      console.error('Error in adding payment:', error);
+      console.error("Error in adding payment:", error);
       alert("An error occurred while adding the payment");
     } finally {
       setSavingPayment(false);
@@ -689,31 +641,25 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
   // Filter plots with error handling
   let filteredPlots: Plot[] = [];
   try {
-    console.log('Filtering plots...', plots.length);
-    console.log('Plot IDs before filtering:', plots.map(plot => plot?.id || 'unknown'));
-    
     filteredPlots = plots.filter((plot) => {
       if (!plot) {
-        console.warn('Encountered undefined plot in filter');
+        console.warn("Encountered undefined plot in filter");
         return false;
       }
-      
-      // Debug info for this specific plot
-      console.log(`Filtering plot #${plot.number || 'unknown'}, ID: ${plot.id || 'unknown'}, Has allocatedTo: ${Boolean(plot.allocatedTo)}`);
-      
-      
+
       // Calculate plot status for filtering
-      const isAllocated = Boolean(plot.allocatedTo && plot.allocatedTo.trim() !== "");
+      const isAllocated = Boolean(
+        plot.allocatedTo && plot.allocatedTo.trim() !== ""
+      );
       const payment = payments.find((p) => p.plotId === plot.id);
       const totalPayment = payment?.totalAmount || 0;
-      
-      // Calculate total plot value (size * per sqft price)
-      const plotSize = parseFloat(plot.size) || 0;
-      const plotValue = plotSize * (plot.price || 0);
-      
+
+      // Calculate total plot value using stored totalarea
+      const plotValue = (plot.totalarea || 0) * (plot.price || 0);
+
       // Determine status for filtering
       let status = "available"; // Default status
-      
+
       if (isAllocated) {
         if (totalPayment === 0) {
           status = "allocated"; // Allocated but no payment
@@ -723,21 +669,21 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
           status = "allocated"; // Partial payment
         }
       }
-      
+
       const matchesStatus =
         statusFilter === "all" ||
         (statusFilter === "sold" && status === "sold") ||
         (statusFilter === "allocated" && status === "allocated") ||
         (statusFilter === "available" && status === "available");
-      
-      const matchesNumber = plot.number ? plot.number.toLowerCase().includes(numberFilter.toLowerCase()) : true;
-      
+
+      const matchesNumber = plot.number
+        ? plot.number.toLowerCase().includes(numberFilter.toLowerCase())
+        : true;
+
       return matchesStatus && matchesNumber;
     });
-    
-    console.log('Filtered plots:', filteredPlots.length);
   } catch (error) {
-    console.error('Error filtering plots:', error);
+    console.error("Error filtering plots:", error);
   }
 
   return (
@@ -750,14 +696,17 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
           value={numberFilter}
           onChange={(e) => setNumberFilter(e.target.value)}
         />
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+        >
           <option value="all">All</option>
           <option value="sold">Sold</option>
           <option value="allocated">Allocated</option>
           <option value="available">Available</option>
         </select>
       </div>
-      
+
       {loading ? (
         <div className="loading-indicator">Loading plots data...</div>
       ) : error ? (
@@ -777,6 +726,7 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
               <tr>
                 <th>Plot Number</th>
                 <th>Size</th>
+                <th>Total Area (sq ft)</th>
                 <th>Per sqft price</th>
                 <th>Status</th>
                 <th>Customer</th>
@@ -784,90 +734,126 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
                 <th>Action</th>
               </tr>
             </thead>
-          <tbody>
-            {filteredPlots.length === 0 ? (
-              <tr className="no-plots-row">
-                <td colSpan={7} className="no-plots-message">No plots found.</td>
-              </tr>
-            ) : (
-              filteredPlots.map((plot) => {
-                // Find payment for this plot - ensure we compare string representations for consistency
-                const payment = payments.find((p) => String(p.plotId) === String(plot.id));
-                
-                // Log payment lookup for debugging
-                console.log(`Looking for payment with plotId=${plot.id}, found:`, payment);
-                
-                // For debugging plot-payment relationships - check ALL plots for better visibility
-                if (plot.id) {
-                  console.log(`Plot #${plot.number} (${plot.id}) details for debugging:`, {
-                    plotId: plot.id,
-                    plotIdType: typeof plot.id,
-                    plotNumber: plot.number,
-                    payment: payment ? 
-                      { amount: payment.amount, total: payment.totalAmount } : 
-                      'No payment found'
-                  });
-                  
+            <tbody>
+              {filteredPlots.length === 0 ? (
+                <tr className="no-plots-row">
+                  <td colSpan={8} className="no-plots-message">
+                    No plots found.
+                  </td>
+                </tr>
+              ) : (
+                filteredPlots.map((plot) => {
+                  // Find payment for this plot - ensure we compare string representations for consistency
+                  const payment = payments.find(
+                    (p) => String(p.plotId) === String(plot.id)
+                  );
+
+                  // For debugging plot-payment relationships - check ALL plots for better visibility
+                  // if (plot.id) {
                   // Check payment matching
-                  const matchCandidates = payments.filter(p => {
-                    // Show possible near matches or issues
-                    return (
-                      // Exact match
-                      p.plotId === plot.id ||
-                      // Substring match - convert to string before using includes()
-                      (typeof p.plotId === 'string' && p.plotId.includes(String(plot.id))) ||
-                      (typeof plot.id === 'string' && plot.id.includes(String(p.plotId))) ||
-                      // Type mismatch possibility
-                      p.plotId?.toString() === plot.id?.toString()
-                    );
-                  });
-                  
-                  if (matchCandidates.length > 0) {
-                    console.log(`Found ${matchCandidates.length} payment matches for plot #${plot.number}:`, 
-                      matchCandidates.map(p => ({
-                        plotId: p.plotId,
-                        amount: p.amount,
-                        totalAmount: p.totalAmount
-                      }))
-                    );
+                  // const matchCandidates = payments.filter((p) => {
+                  //   // Show possible near matches or issues
+                  //   return (
+                  //     // Exact match
+                  //     p.plotId === plot.id ||
+                  //     // Substring match - convert to string before using includes()
+                  //     (typeof p.plotId === "string" &&
+                  //       p.plotId.includes(String(plot.id))) ||
+                  //     (typeof plot.id === "string" &&
+                  //       plot.id.includes(String(p.plotId))) ||
+                  //     // Type mismatch possibility
+                  //     p.plotId?.toString() === plot.id?.toString()
+                  //   );
+                  // });
+
+                  // if (matchCandidates.length > 0) {
+                  //   console.log(
+                  //     `Found ${matchCandidates.length} payment matches for plot #${plot.number}:`,
+                  //     matchCandidates.map((p) => ({
+                  //       plotId: p.plotId,
+                  //       amount: p.amount,
+                  //       totalAmount: p.totalAmount,
+                  //     }))
+                  //   );
+                  // }
+
+                  // if (!payment) {
+                  //   console.log(
+                  //     `No payment found for plot #${plot.number} (${plot.id}). Available payment plotIds:`,
+                  //     payments.slice(0, 5).map((p) => ({
+                  //       plotId: p.plotId,
+                  //       plotIdType: typeof p.plotId,
+                  //     }))
+                  //   );
+                  // }
+                  // }
+
+                  // Calculate plot status based on payments and allocation
+                  const isAllocated = Boolean(
+                    plot.allocatedTo && plot.allocatedTo.trim() !== ""
+                  );
+                  const totalPayment = payment?.totalAmount || 0;
+
+                  // Calculate total plot value using stored totalarea
+                  const plotValue = (plot.totalarea || 0) * (plot.price || 0);
+
+                  // Determine status based on payment and allocation
+                  let status = "available"; // Default status
+
+                  if (isAllocated) {
+                    if (totalPayment === 0) {
+                      status = "allocated"; // Allocated but no payment
+                    } else if (plotValue > 0 && totalPayment >= plotValue) {
+                      status = "sold"; // Full payment received
+                    } else {
+                      status = "allocated"; // Partial payment
+                    }
                   }
-                  
-                  if (!payment) {
-                    console.log(`No payment found for plot #${plot.number} (${plot.id}). Available payment plotIds:`, 
-                      payments.slice(0, 5).map(p => ({ 
-                        plotId: p.plotId, 
-                        plotIdType: typeof p.plotId
-                      }))
-                    );
-                  }
-                }
-                
-                // Calculate plot status based on payments and allocation
-                const isAllocated = Boolean(plot.allocatedTo && plot.allocatedTo.trim() !== "");
-                const totalPayment = payment?.totalAmount || 0;
-                
-                // Calculate total plot value (size * per sqft price)
-                const plotSize = parseFloat(plot.size) || 0;
-                const plotValue = plotSize * (plot.price || 0);
-                
-                // Determine status based on payment and allocation
-                let status = "available"; // Default status
-                
-                if (isAllocated) {
-                  if (totalPayment === 0) {
-                    status = "allocated"; // Allocated but no payment
-                  } else if (plotValue > 0 && totalPayment >= plotValue) {
-                    status = "sold"; // Full payment received
-                  } else {
-                    status = "allocated"; // Partial payment
-                  }
-                }
-                
-                return (
-                  <tr key={plot.id} className={`${status}-row`}>
-                    <td data-label="Plot Number">
-                      {plot.number}
-                      <div className="status-badge-mobile">
+
+                  return (
+                    <tr key={plot.id} className={`${status}-row`}>
+                      <td data-label="Plot Number">
+                        {plot.number}
+                        <div className="status-badge-mobile">
+                          {status === "sold" ? (
+                            <span className="sold-status">Sold</span>
+                          ) : status === "allocated" ? (
+                            <span className="allocated-status">Allocated</span>
+                          ) : (
+                            <span className="available-status">Available</span>
+                          )}
+                        </div>
+                      </td>
+                      <td data-label="Size">{plot.size}</td>
+                      <td data-label="Total Area (sq ft)">
+                        {plot.totalarea ? (
+                          <span className="total-area">{plot.totalarea.toLocaleString()} sq ft</span>
+                        ) : (
+                          <span className="no-area">-</span>
+                        )}
+                      </td>
+                      <td data-label="Per sqft price">
+                        <div className="price-container">
+                          {plot.price ? (
+                            <span className="plot-price">
+                              ₹{plot.price.toLocaleString()}
+                            </span>
+                          ) : (
+                            <span className="no-price">-</span>
+                          )}
+                          <button
+                            className="edit-price-button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEditPrice(plot.id, plot.price);
+                            }}
+                            title="Edit price"
+                          >
+                            ✏️
+                          </button>
+                        </div>
+                      </td>
+                      <td data-label="Status" className="status-cell">
                         {status === "sold" ? (
                           <span className="sold-status">Sold</span>
                         ) : status === "allocated" ? (
@@ -875,126 +861,105 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
                         ) : (
                           <span className="available-status">Available</span>
                         )}
-                      </div>
-                    </td>
-                    <td data-label="Size">{plot.size}</td>
-                                        <td data-label="Per sqft price">
-                      <div className="price-container">
-                        {plot.price 
-                          ? <span className="plot-price">₹{plot.price.toLocaleString()}</span>
-                          : <span className="no-price">-</span>
-                        }
-                        <button 
-                          className="edit-price-button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEditPrice(plot.id, plot.price);
-                          }}
-                          title="Edit price"
+                      </td>
+                      <td data-label="Customer">
+                        {isAllocated ? (
+                          <span className="customer-name">
+                            {plot.allocatedTo}
+                          </span>
+                        ) : (
+                          <span className="no-customer">-</span>
+                        )}
+                      </td>
+                      <td data-label="Payments">
+                        <div className="payment-info">
+                          <span className="latest-payment">
+                            Latest: ₹
+                            {(() => {
+                              if (!payment) return "0";
+
+                              // Explicitly log the amount value and type
+                              const amount = payment.amount;
+
+                              // Handle all possible cases for amount
+                              if (amount === undefined || amount === null)
+                                return "0";
+
+                              let numAmount;
+                              try {
+                                numAmount =
+                                  typeof amount === "number"
+                                    ? amount
+                                    : parseFloat(String(amount));
+                                if (isNaN(numAmount)) return "0";
+                              } catch (err) {
+                                console.error("Error parsing amount:", err);
+                                return "0";
+                              }
+
+                              return numAmount.toLocaleString();
+                            })()}
+                            {payment && payment.formattedDate && (
+                              <span className="payment-date">
+                                {" "}
+                                ({payment.formattedDate})
+                              </span>
+                            )}
+                          </span>
+                          <span className="total-payment">
+                            Total: ₹
+                            {(() => {
+                              if (!payment) return "0";
+                              const total = payment.totalAmount;
+                              const totalType = typeof total;
+
+                              // Handle all possible cases for total amount
+                              if (total === undefined || total === null)
+                                return "0";
+
+                              let numTotal;
+                              try {
+                                numTotal =
+                                  typeof total === "number"
+                                    ? total
+                                    : parseFloat(String(total));
+                                if (isNaN(numTotal)) return "0";
+                              } catch (err) {
+                                console.error("Error parsing total:", err);
+                                return "0";
+                              }
+
+                              return numTotal.toLocaleString();
+                            })()}
+                          </span>
+                        </div>
+                      </td>
+                      <td data-label="Action">
+                        <button
+                          onClick={() => handleOpenPaymentForm(plot.id)}
+                          className="action-button"
                         >
-                          ✏️
+                          Add Payment
                         </button>
-                      </div>
-                    </td>
-                    <td data-label="Status" className="status-cell">
-                      {status === "sold" ? (
-                        <span className="sold-status">Sold</span>
-                      ) : status === "allocated" ? (
-                        <span className="allocated-status">Allocated</span>
-                      ) : (
-                        <span className="available-status">Available</span>
-                      )}
-                    </td>
-                    <td data-label="Customer">
-                      {isAllocated ? (
-                        <span className="customer-name">{plot.allocatedTo}</span>
-                      ) : (
-                        <span className="no-customer">-</span>
-                      )}
-                    </td>
-                    <td data-label="Payments">
-                      <div className="payment-info">
-                        <span className="latest-payment">
-                          Latest: ₹
-                          {(() => {
-                            // Using IIFE for complex rendering logic
-                            console.log(`Rendering latest payment for plot ${plot.number}, payment:`, payment);
-                            if (!payment) return '0';
-                            
-                            // Explicitly log the amount value and type
-                            const amount = payment.amount;
-                            const amountType = typeof amount;
-                            console.log(`Latest payment amount for plot ${plot.number}:`, amount, `(type: ${amountType})`);
-                            
-                            // Handle all possible cases for amount
-                            if (amount === undefined || amount === null) return '0';
-                            
-                            let numAmount;
-                            try {
-                              numAmount = typeof amount === 'number' ? amount : parseFloat(String(amount));
-                              if (isNaN(numAmount)) return '0';
-                            } catch (err) {
-                              console.error('Error parsing amount:', err);
-                              return '0';
-                            }
-                            
-                            return numAmount.toLocaleString();
-                          })()}
-                          {payment && payment.formattedDate && (
-                            <span className="payment-date"> ({payment.formattedDate})</span>
-                          )}
-                        </span>
-                        <span className="total-payment">
-                          Total: ₹
-                          {(() => {
-                            if (!payment) return '0';
-                            const total = payment.totalAmount;
-                            const totalType = typeof total;
-                            console.log(`Total payment amount for plot ${plot.number}:`, total, `(type: ${totalType})`);
-                            
-                            // Handle all possible cases for total amount
-                            if (total === undefined || total === null) return '0';
-                            
-                            let numTotal;
-                            try {
-                              numTotal = typeof total === 'number' ? total : parseFloat(String(total));
-                              if (isNaN(numTotal)) return '0';
-                            } catch (err) {
-                              console.error('Error parsing total:', err);
-                              return '0';
-                            }
-                            
-                            return numTotal.toLocaleString();
-                          })()}
-                        </span>
-                      </div>
-                    </td>
-                    <td data-label="Action">
-                      <button 
-                        onClick={() => handleOpenPaymentForm(plot.id)} 
-                        className="action-button"
-                      >
-                        Add Payment
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </>
       )}
       {/* Price Edit Modal */}
       {editingPlotId && (
         <div className="modal-overlay">
           <div className="price-edit-modal">
             <h3>Update Per sqft price</h3>
-            
+
             <div className="modal-form">
               <div className="form-group">
                 <label>Per sqft price (₹)</label>
-                <input 
+                <input
                   type="number"
                   value={editingPrice}
                   onChange={(e) => setEditingPrice(e.target.value)}
@@ -1005,16 +970,16 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
                   autoFocus
                 />
               </div>
-              
+
               <div className="modal-actions">
-                <button 
+                <button
                   className="cancel-button"
                   onClick={handleCancelPriceEdit}
                   disabled={savingPrice}
                 >
                   Cancel
                 </button>
-                <button 
+                <button
                   className="save-button"
                   onClick={handleSavePrice}
                   disabled={savingPrice || !editingPrice}
@@ -1026,18 +991,18 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
           </div>
         </div>
       )}
-      
+
       {/* Payment Modal */}
       {paymentPlotId && (
         <div className="modal-overlay">
           <div className="payment-modal">
             <h3>Add Payment</h3>
-            
+
             <div className="modal-form">
               {/* Payment Amount */}
               <div className="form-group">
                 <label>Amount (₹)</label>
-                <input 
+                <input
                   type="number"
                   value={paymentAmount}
                   onChange={(e) => setPaymentAmount(e.target.value)}
@@ -1048,7 +1013,7 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
                   autoFocus
                 />
               </div>
-              
+
               {/* Payment Method */}
               <div className="form-group">
                 <label>Payment Method</label>
@@ -1064,31 +1029,47 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
                   <option value="other">Other</option>
                 </select>
               </div>
-              
+
               {/* Payment Date */}
               <div className="form-group">
                 <label>Payment Date</label>
-                <input 
+                <input
                   type="date"
                   value={paymentDate}
                   onChange={(e) => setPaymentDate(e.target.value)}
                   disabled={savingPayment}
-                  max={new Date().toISOString().split('T')[0]} // No future dates
+                  max={new Date().toISOString().split("T")[0]} // No future dates
                 />
               </div>
-              
+
+              {/* Remark */}
+              <div className="form-group">
+                <label>Remark</label>
+                <textarea
+                  value={paymentRemark}
+                  onChange={(e) => setPaymentRemark(e.target.value)}
+                  placeholder="Add any notes or remarks..."
+                  rows={3}
+                  disabled={savingPayment}
+                />
+              </div>
+
               <div className="modal-actions">
-                <button 
+                <button
                   className="cancel-button"
                   onClick={handleCancelPayment}
                   disabled={savingPayment}
                 >
                   Cancel
                 </button>
-                <button 
+                <button
                   className="save-button"
                   onClick={handleSavePayment}
-                  disabled={savingPayment || !paymentAmount || parseFloat(paymentAmount) <= 0}
+                  disabled={
+                    savingPayment ||
+                    !paymentAmount ||
+                    parseFloat(paymentAmount) <= 0
+                  }
                 >
                   {savingPayment ? "Saving..." : "Save Payment"}
                 </button>
@@ -1097,7 +1078,7 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
           </div>
         </div>
       )}
-      
+
       <style>{`
         .plot-list-enhanced {
           background: #fff;
@@ -1366,6 +1347,14 @@ const PlotList: React.FC<PlotListProps> = ({ plots: propPlots, payments: propPay
           color: #047857;
         }
         .no-price {
+          color: #94a3b8;
+          font-style: italic;
+        }
+        .total-area {
+          font-weight: 500;
+          color: #1e40af;
+        }
+        .no-area {
           color: #94a3b8;
           font-style: italic;
         }

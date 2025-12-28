@@ -10,6 +10,7 @@ interface Payment {
   amount: number;
   payment_date: string;
   paymentmethod: string;
+  remark?: string;
   [key: string]: any; // Allow additional properties
 }
 
@@ -32,14 +33,15 @@ const EditPaymentForm: React.FC<EditPaymentFormProps> = ({
   const [form, setForm] = useState({
     amount: payment.amount,
     payment_date: dayjs(payment.payment_date).format("YYYY-MM-DD"),
-    paymentmethod: payment.paymentmethod || "cash"
+    paymentmethod: payment.paymentmethod || "cash",
+    remark: payment.remark || ""
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
     setForm({ ...form, [name]: name === "amount" ? Number(value) : value });
@@ -87,7 +89,8 @@ const EditPaymentForm: React.FC<EditPaymentFormProps> = ({
         ...(currentPayment.payment_date !== undefined ? { payment_date: form.payment_date } : {}),
         ...(currentPayment.date !== undefined ? { date: form.payment_date } : {}),
         ...(currentPayment.paymentmethod !== undefined ? { paymentmethod: form.paymentmethod } : {}),
-        ...(currentPayment.payment_method !== undefined ? { payment_method: form.paymentmethod } : {})
+        ...(currentPayment.payment_method !== undefined ? { payment_method: form.paymentmethod } : {}),
+        remark: form.remark
       };
       
       console.log("Final update payload:", updatePayload);
@@ -190,6 +193,18 @@ const EditPaymentForm: React.FC<EditPaymentFormProps> = ({
               <option value="upi">UPI</option>
               <option value="other">Other</option>
             </select>
+          </div>
+          
+          <div className="form-field" style={{ gridColumn: '1 / -1' }}>
+            <label htmlFor="remark">Remark</label>
+            <textarea
+              id="remark"
+              name="remark"
+              value={form.remark}
+              onChange={handleChange}
+              rows={3}
+              placeholder="Add any notes or remarks about this payment..."
+            />
           </div>
         </div>
         

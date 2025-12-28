@@ -15,6 +15,21 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [calculatedArea, setCalculatedArea] = useState<number | null>(null);
+  const [totalPrice, setTotalPrice] = useState<number | null>(null);
+
+  // Calculate total price based on area and per sqft price
+  const calculateTotalPrice = (area: number | null, perSqftPrice: string) => {
+    if (area !== null && perSqftPrice) {
+      const priceValue = parseFloat(perSqftPrice);
+      if (!isNaN(priceValue)) {
+        setTotalPrice(area * priceValue);
+      } else {
+        setTotalPrice(null);
+      }
+    } else {
+      setTotalPrice(null);
+    }
+  };
 
   // Validate and calculate area whenever plot size changes
   const handlePlotSizeChange = (value: string) => {
@@ -25,10 +40,19 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
     if (dimensionMatch) {
       const width = parseFloat(dimensionMatch[1]);
       const length = parseFloat(dimensionMatch[2]);
-      setCalculatedArea(width * length);
+      const area = width * length;
+      setCalculatedArea(area);
+      calculateTotalPrice(area, price);
     } else {
       setCalculatedArea(null);
+      setTotalPrice(null);
     }
+  };
+
+  // Handle price change and recalculate total
+  const handlePriceChange = (value: string) => {
+    setPrice(value);
+    calculateTotalPrice(calculatedArea, value);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -86,6 +110,7 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
       const plotData: Record<string, any> = {
         [plotNumberField]: plotNumber,
         size: plotSize, // Store original dimension format (e.g., "10x15")
+        totalarea: calculatedArea, // Store the calculated total area
         sqftprice: plotPrice // Changed from price to sqftprice to match the column name
       };
       
@@ -106,6 +131,7 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
       setPlotSize('');
       setPrice('');
       setCalculatedArea(null);
+      setTotalPrice(null);
       setSuccess(true);
       
       // Determine the primary key field name
@@ -125,6 +151,7 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
           id: data[0][primaryKeyField] || data[0].id,
           number: data[0][plotNumberField] || data[0].plotnumber,
           size: data[0].size,
+          totalarea: data[0].totalarea,
           price: data[0].sqftprice || undefined // Changed from price to sqftprice
         };
         onPlotAdded(newPlot);
@@ -197,18 +224,38 @@ const AddPlotForm: React.FC<AddPlotFormProps> = ({ onPlotAdded }) => {
             value={price}
             onChange={(e) => {
               const value = e.target.value.replace(/[^\d.]/g, '').trim();
-              setPrice(value);
+              handlePriceChange(value);
             }}
             onPaste={(e) => {
               e.preventDefault();
               const pastedText = e.clipboardData.getData('text');
               const cleanedValue = pastedText.replace(/[^\d.]/g, '').trim();
-              setPrice(cleanedValue);
+              handlePriceChange(cleanedValue);
             }}
             placeholder="Enter per sqft price"
             disabled={loading}
           />
         </div>
+
+        {totalPrice !== null && (
+          <div className="form-group">
+            <label>Total Plot Price</label>
+            <div className="calculated-price" style={{ 
+              padding: '12px', 
+              backgroundColor: '#f0f8ff', 
+              border: '2px solid #4CAF50',
+              borderRadius: '8px',
+              fontSize: '18px',
+              fontWeight: 'bold',
+              color: '#2E7D32'
+            }}>
+              ₹ {totalPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+            </div>
+            <div style={{ marginTop: '4px', fontSize: '12px', color: '#666' }}>
+              {calculatedArea} sq ft × ₹{parseFloat(price).toLocaleString('en-IN')} per sq ft
+            </div>
+          </div>
+        )}
         
         <button 
           type="submit" 
