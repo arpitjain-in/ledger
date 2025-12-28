@@ -178,19 +178,17 @@ const PlotList: React.FC<PlotListProps> = ({
           paymentsData?.forEach((payment) => {
             // Get plotId from the nested plotallocations relationship
             // Handle plotallocations regardless of whether it's an object or array
-            let plotId, customerId;
+            let plotId;
 
             if (payment.plotallocations) {
               if (Array.isArray(payment.plotallocations)) {
                 // If it's an array (as per TypeScript type), use the first element
                 plotId = payment.plotallocations[0]?.plotid;
-                customerId = payment.plotallocations[0]?.customerid;
               } else {
                 // If it's an object (as per runtime observation)
                 // Use type assertion to handle the TypeScript type mismatch
                 const plotAlloc = payment.plotallocations as any;
                 plotId = plotAlloc.plotid;
-                customerId = plotAlloc.customerid;
               }
             }
 
@@ -503,22 +501,6 @@ const PlotList: React.FC<PlotListProps> = ({
       const allocationId = allocation.allocationid;
       const customerId = allocation.customerid;
 
-      // Extract customer name for logging
-      let customerName = "Unknown";
-      if (allocation.customers) {
-        if (
-          Array.isArray(allocation.customers) &&
-          allocation.customers.length > 0
-        ) {
-          customerName = allocation.customers[0].fullname || "Unknown";
-        } else if (
-          typeof allocation.customers === "object" &&
-          "fullname" in allocation.customers
-        ) {
-          customerName = (allocation.customers as any).fullname || "Unknown";
-        }
-      }
-
       if (!allocationId) {
         console.error(
           "Allocation record found but no valid allocation ID:",
@@ -559,7 +541,7 @@ const PlotList: React.FC<PlotListProps> = ({
       };
 
       // Insert the payment record into the database
-      const { data: insertedPayment, error } = await supabase
+      const { error } = await supabase
         .from("payments")
         .insert(paymentData)
         .select(); // Return the inserted record
@@ -827,7 +809,9 @@ const PlotList: React.FC<PlotListProps> = ({
                       <td data-label="Size">{plot.size}</td>
                       <td data-label="Total Area (sq ft)">
                         {plot.totalarea ? (
-                          <span className="total-area">{plot.totalarea.toLocaleString()} sq ft</span>
+                          <span className="total-area">
+                            {plot.totalarea.toLocaleString()} sq ft
+                          </span>
                         ) : (
                           <span className="no-area">-</span>
                         )}
@@ -911,7 +895,6 @@ const PlotList: React.FC<PlotListProps> = ({
                             {(() => {
                               if (!payment) return "0";
                               const total = payment.totalAmount;
-                              const totalType = typeof total;
 
                               // Handle all possible cases for total amount
                               if (total === undefined || total === null)
